@@ -11,8 +11,10 @@ calibration items with confidence >= tau is <= alpha. The scan stops at the firs
 threshold; if none passes, everything is deferred.
 
 Assumption: calibration and deployment items are exchangeable (i.i.d.). Limitation: a time split
-(calibrate on old rulings, deploy on new ones) breaks this and the guarantee is then only
-approximate. This is NOT the same as split-conformal set coverage, which does not bound the error
+(calibrate on old rulings, deploy on new ones) breaks this, so under a time split there is NO
+formal bound: call it "empirically checked under shift" and report the test-side error among
+auto-filed items with its own Clopper-Pearson interval against alpha. Near-duplicate product
+families also shrink the effective sample size below the n used in the bound. This is NOT the same as split-conformal set coverage, which does not bound the error
 rate among singleton/auto-filed items.
 
 Practical note: the first (highest) grid point must hold enough calibration items to pass on its
@@ -73,7 +75,7 @@ def confidence_and_correct(
 ) -> tuple[np.ndarray, np.ndarray]:
     tops = [top1(p, level) for p in preds]
     conf = np.array([c for _, c in tops])
-    correct = np.array([t == prefix(y, level) for (t, _), y in zip(tops, truths, strict=True)])
+    correct = np.array([t == prefix(y, level) for (t, _), y in zip(tops, truths, strict=True)], dtype=bool)
     return conf, correct
 
 
@@ -108,7 +110,7 @@ class RiskControlledGate:
         auto = conf >= self.tau
         n_auto = int(auto.sum())
         return {
-            "auto_fraction": n_auto / len(preds),
+            "auto_fraction": n_auto / len(preds) if len(preds) else 0.0,
             "auto_accuracy": float(correct[auto].mean()) if n_auto else float("nan"),
             "n_auto": n_auto,
         }

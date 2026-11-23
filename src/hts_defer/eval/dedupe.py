@@ -30,6 +30,9 @@ def _minhash(description: str) -> MinHash:
     return m
 
 
+minhash = _minhash  # public alias for other lanes
+
+
 def find_near_duplicates(
     train: list[Ruling], test: list[Ruling], threshold: float = 0.8
 ) -> dict[str, list[str]]:

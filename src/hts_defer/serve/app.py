@@ -67,8 +67,11 @@ def create_app(
             return JSONResponse({"detail": "description is blank"}, status_code=400)
         hits = retriever.search(description, k=top_k)
         pred = classifier.predict(description, hits)
-        if not pred.candidates:
-            raise RuntimeError("classifier returned no candidates")
+        if not pred.candidates:  # nothing to file: hand off to a human instead of failing
+            return ClassifyResponse(
+                code="", decision="defer", candidates=[], cited_rulings=[],
+                latency_ms=(time.perf_counter() - t0) * 1000,
+            )
         by_id = {h.ruling.ruling_id: h.ruling for h in hits}
         cited = [
             CitedRuling(id=i, description=_short(by_id[i].description))

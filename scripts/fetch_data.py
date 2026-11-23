@@ -37,7 +37,7 @@ def fetch(url: str, dest: Path) -> str:
     """Download url to dest unless it already exists with the remote size. Returns 'downloaded' or 'skipped'."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     with httpx.Client(follow_redirects=True, timeout=120) as client:
-        head = client.head(url)
+        head = client.head(url, headers={"Accept-Encoding": "identity"})
         remote = int(head.headers.get("content-length", -1)) if head.is_success else -1
         if dest.exists():
             if remote == dest.stat().st_size:

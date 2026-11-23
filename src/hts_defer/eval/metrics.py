@@ -12,7 +12,7 @@ from hts_defer.schema import LEVELS, prefix
 def correct_vector(gold: list[str], ranked: list[list[str]], level: int = 10, k: int = 1) -> np.ndarray:
     """Bool array: is the gold code's `level`-digit prefix among the top-k candidates' prefixes?"""
     return np.array(
-        [prefix(g, level) in {prefix(c, level) for c in cands[:k]} for g, cands in zip(gold, ranked)],
+        [prefix(g, level) in {prefix(c, level) for c in cands[:k]} for g, cands in zip(gold, ranked, strict=True)],
         dtype=bool,
     )
 
