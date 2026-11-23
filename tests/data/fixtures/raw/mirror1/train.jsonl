@@ -1,0 +1,6 @@
+{"messages": [{"role": "user", "content": "What is the HTS US Code for a horizontal injection molding machine?"}, {"role": "assistant", "content": "HTS US Code -> 8477.10.9015; 8480.71.8045\nReasoning -> Machine is under 8477."}]}
+{"messages": [{"role": "user", "content": "What is the HTS US Code for an adjusting screw for a throttle body?"}, {"role": "assistant", "content": "HTS US Code -> 8481.90.9085  \nReasoning -> Parts of valves."}]}
+{"messages": [{"role": "user", "content": "What is the HTS US Code for a ceramic figurine?"}, {"role": "assistant", "content": "HTS US Code -> 6913.90.50\nReasoning -> Statuettes."}]}
+{"messages": [{"role": "user", "content": "What is the HTS US Code for a broken row?"}, {"role": "assistant", "content": "no code here"}]}
+{"messages": [{"role": "user", "content": "What is the HTS US Code for a vague row?"}, {"role": "assistant", "content": "HTS US Code -> 3701.XX.XXXX\nReasoning -> unknown"}]}
+not json

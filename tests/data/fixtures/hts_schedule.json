@@ -1,0 +1,50 @@
+[
+ {
+  "htsno": "0101",
+  "indent": "0",
+  "description": "Live horses:",
+  "superior": null
+ },
+ {
+  "htsno": "",
+  "indent": "1",
+  "description": "Horses:",
+  "superior": "true"
+ },
+ {
+  "htsno": "0101.21.00",
+  "indent": "2",
+  "description": "Purebred breeding animals",
+  "superior": null
+ },
+ {
+  "htsno": "0101.21.00.10",
+  "indent": "3",
+  "description": "Males",
+  "superior": null
+ },
+ {
+  "htsno": "0101.21.00.20",
+  "indent": "3",
+  "description": "Females",
+  "superior": null
+ },
+ {
+  "htsno": "0101.30.00.00",
+  "indent": "1",
+  "description": "Asses",
+  "superior": null
+ },
+ {
+  "htsno": "0102",
+  "indent": "0",
+  "description": "Live bovine animals:",
+  "superior": null
+ },
+ {
+  "htsno": "0102.10.00.00",
+  "indent": "1",
+  "description": "Purebred",
+  "superior": null
+ }
+]
