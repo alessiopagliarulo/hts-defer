@@ -61,19 +61,20 @@ def test_gate_guarantee_calibrated():
 
 
 def test_gate_guarantee_overconfident():
-    alpha, delta, rng = 0.05, 0.05, np.random.default_rng(4)
+    alpha, delta, rng = 0.1, 0.05, np.random.default_rng(4)
+    grid = np.arange(0.995, 0.3, -0.005)  # reaches higher than the default: this model is far off
     ref_c, ref_ok = draw(np.random.default_rng(98), 2_000_000, power=3.0)
     naive = ref_c >= 1 - alpha  # trusting the stated confidence breaks the promise...
     assert (1 - ref_ok[naive].mean()) > alpha
     fails, n_active = 0, 0
     for _ in range(TRIALS):
-        gate = RiskControlledGate(alpha, delta).calibrate(*make(rng, 1500, power=3.0))
+        gate = RiskControlledGate(alpha, delta, grid=grid).calibrate(*make(rng, 1500, power=3.0))
         if math.isinf(gate.tau):
             continue
         n_active += 1
         acc = ref_c >= gate.tau
         fails += (1 - ref_ok[acc].mean()) > alpha
-    assert n_active > 0  # ...while the gate keeps it (here by raising tau or deferring)
+    assert n_active > TRIALS * 0.8  # ...while the gate keeps it by raising tau
     assert fails <= delta * TRIALS
 
 
