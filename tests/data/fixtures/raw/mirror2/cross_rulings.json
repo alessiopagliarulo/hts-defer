@@ -1,0 +1,42 @@
+[
+ {
+  "ruling_id": "NY I84264",
+  "date": "Aug 12, 2002",
+  "short_product_description": "decorative glass globe",
+  "full_description": "Decorative glass globe with dolphins.",
+  "hts_code": "7013.99.1000",
+  "reasoning": "Glassware.",
+  "ruling_info": "x",
+  "original_ruling_text": "CLA-2 I84264 Dear Ms. Davenport: glass globe..."
+ },
+ {
+  "ruling_id": "NY N234044",
+  "date": "Nov 02, 2012",
+  "short_product_description": "golf bag",
+  "full_description": "Unfinished golf bag bodies.",
+  "hts_code": "6307.90.98",
+  "reasoning": "Made up textile articles.",
+  "ruling_info": "x",
+  "original_ruling_text": ""
+ },
+ {
+  "ruling_id": "HQ H1",
+  "date": "not a date",
+  "short_product_description": "boots",
+  "full_description": "",
+  "hts_code": "6403.99.60 or 6403.99.90",
+  "reasoning": "Footwear.",
+  "ruling_info": "x",
+  "original_ruling_text": "text"
+ },
+ {
+  "ruling_id": "NY X2",
+  "date": "Jan 01, 2001",
+  "short_product_description": "thing",
+  "full_description": "A thing.",
+  "hts_code": "See reasoning",
+  "reasoning": "r",
+  "ruling_info": "x",
+  "original_ruling_text": "t"
+ }
+]
