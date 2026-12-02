@@ -1,81 +1,74 @@
-"""BM25 retrieval + vote baseline on the time-split protocol (mirror2). No API spend.
+"""BM25 retrieval + vote baseline: writes RawPred files for arm "bm25-vote" on the three fixed subsets. No API spend.
 
-uv run python scripts/run_bm25.py --n-test 1500 --k 10
+uv run python scripts/run_bm25.py --data data/processed/rulings_mirror2.jsonl
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import time
 from pathlib import Path
 
-import numpy as np
-
-from hts_defer.data.loaders import read_jsonl
-from hts_defer.eval.protocol import make_protocol
-from hts_defer.eval.report import summarize
+from hts_defer.data.loaders import CODE_RE
+from hts_defer.eval.experiment import (
+    DATA,
+    RAW_DIR,
+    RawPred,
+    fixed_subsets,
+    load_protocol,
+    raw_path,
+    write_models,
+)
 from hts_defer.eval.vote import VoteClassifier, fit_temperature
-from hts_defer.handoff.risk_control import RiskControlledGate
 from hts_defer.retrieval.bm25 import BM25Retriever
 
+ARM = "bm25-vote"
 
-def sample(items, n, seed):
-    if n <= 0 or n >= len(items):
-        return items
-    idx = np.random.default_rng(seed).choice(len(items), n, replace=False)
-    return [items[i] for i in sorted(idx)]
+
+def padded_ids(data: Path) -> set[str]:
+    """Ruling ids whose source code had 8 digits (same rule as loaders._first_code). Processed files lose this."""
+    src = data.parent.parent / "raw" / "mirror2" / "cross_rulings.json"
+    out = set()
+    for rec in json.loads(src.read_text(encoding="utf-8")):
+        m = CODE_RE.findall(rec.get("hts_code", "") or "")
+        if m and len(re.sub(r"\D", "", m[0])) == 8:
+            out.add(rec["ruling_id"].strip())
+    return out
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="data/processed/rulings_mirror2.jsonl")
-    ap.add_argument("--n-test", type=int, default=1500)
-    ap.add_argument("--n-cal", type=int, default=1500)
+    ap.add_argument("--data", default=str(DATA))
+    ap.add_argument("--raw-dir", default=str(RAW_DIR))
     ap.add_argument("--k", type=int, default=10)
-    ap.add_argument("--out", default="results/bm25")
     a = ap.parse_args()
 
-    rulings = [r for r in read_jsonl(Path(a.data)) if r.ruling_date]
-    proto = make_protocol(rulings)
-    print("protocol:", json.dumps(proto.report))
-    t0 = time.time()
+    proto = load_protocol(Path(a.data))
+    subsets = fixed_subsets(proto)
+    padded = padded_ids(Path(a.data))
     retr = BM25Retriever(proto.train)
-    print(f"index built over {len(proto.train)} rulings in {time.time() - t0:.0f}s")
+    hits = {}
+    for split, items in subsets.items():
+        t0 = time.time()
+        hits[split] = [retr.search(r.description, a.k) for r in items]
+        print(f"{split}: retrieved {len(items)} queries in {time.time() - t0:.0f}s")
 
-    def hits_for(items):
-        return [retr.search(r.description, a.k) for r in items]
-
-    temp_set, gate_set, test = (sample(proto.cal_temp, a.n_cal, 1), sample(proto.cal_gate, a.n_cal, 2),
-                                sample(proto.test, a.n_test, 3))
-    t0 = time.time()
-    h_temp, h_gate, h_test = hits_for(temp_set), hits_for(gate_set), hits_for(test)
-    print(f"retrieved {len(temp_set) + len(gate_set) + len(test)} queries in {time.time() - t0:.0f}s")
-
-    T = fit_temperature(h_temp, [r.hts10 for r in temp_set])
+    T = fit_temperature(hits["cal_temp"], [r.hts10 for r in subsets["cal_temp"]])
     clf = VoteClassifier(T)
-    pred = lambda items, hl: [clf.predict(r.description, h) for r, h in zip(items, hl, strict=True)]
-    p_gate, p_test = pred(gate_set, h_gate), pred(test, h_test)
-    gold = [r.hts10 for r in test]
-
-    res = summarize("bm25-vote", gold, p_test)
-    # candidate recall ceiling: gold among retrieved rulings' codes (any rank) at each level
-    ceil = {lv: float(np.mean([any(h.ruling.hts10[:lv] == y[:lv] for h in hl) for hl, y in zip(h_test, gold, strict=True)]))
-            for lv in (2, 4, 6, 8, 10)}
-    res["candidate_recall_ceiling"] = {str(k): v for k, v in ceil.items()}
-    res["temperature"] = T
-    res["n_cal_gate"] = len(gate_set)
-    res["protocol"] = proto.report
-    gates = {}
-    for level in (10, 6):
-        for alpha in (0.05, 0.10, 0.20):
-            g = RiskControlledGate(alpha=alpha, level=level).calibrate(p_gate, [r.hts10 for r in gate_set])
-            gates[f"level{level}_alpha{alpha}"] = g.evaluate(p_test, gold)
-    res["gates"] = gates
-    out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "bm25-vote.json").write_text(json.dumps(res, indent=2, default=str))
-    print(json.dumps({k: res[k] for k in ("n", "accuracy", "candidate_recall_ceiling", "temperature")}, indent=1))
-    print(json.dumps(gates, indent=1))
+    print("temperature", T)
+    for split, items in subsets.items():
+        raws = []
+        for r, h in zip(items, hits[split], strict=True):
+            p = clf.predict(r.description, h)
+            raws.append(RawPred(arm=ARM, split=split, ruling_id=r.ruling_id, gold=r.hts10,
+                                gold_padded=r.ruling_id in padded,
+                                candidates=[(c.hts10, c.prob) for c in p.candidates], score_kind="prob",
+                                latency_ms=p.latency_ms, cited_ruling_ids=p.cited_ruling_ids))
+        out = Path(a.raw_dir) / raw_path(ARM, split).name
+        write_models(raws, out)
+        acc = sum(bool(x.candidates) and x.candidates[0][0] == x.gold for x in raws) / len(raws)
+        print(f"{out}: {len(raws)} rows, top-1 acc@10 {acc:.4f}")
 
 
 if __name__ == "__main__":
