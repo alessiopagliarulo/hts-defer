@@ -71,3 +71,10 @@ def test_fraction_in_schedule():
     rulings = load_mirror1(RAW).rulings
     assert fraction_in_schedule(rulings, s) == 0.0
     assert fraction_in_schedule([], s) == 0.0
+
+
+def test_padded_ids():
+    from hts_defer.data.loaders import padded_ids
+
+    # N234044 and H1 (kept despite a bad date) have 8-digit codes; the skipped row is not listed
+    assert padded_ids(RAW) == {"NY N234044", "HQ H1"}

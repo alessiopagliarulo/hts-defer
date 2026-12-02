@@ -147,3 +147,18 @@ def process_all(data_dir: Path) -> dict[str, LoadResult]:
             out[name] = load(data_dir / "raw")
             write_jsonl(out[name].rulings, data_dir / "processed" / f"rulings_{name}.jsonl")
     return out
+
+
+def padded_ids(raw_dir: Path, filename: str = "cross_rulings.json") -> set[str]:
+    """mirror2 ruling_ids that load_mirror2 keeps and whose kept (first) code was 8 digits padded with '00'."""
+    records = json.loads((raw_dir / "mirror2" / filename).read_text(encoding="utf-8"))
+    out = set()
+    for rec in records:
+        res = LoadResult()
+        try:
+            r = _m2(rec, res)
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+            continue
+        if r.description and res.padded:
+            out.add(r.ruling_id)
+    return out
