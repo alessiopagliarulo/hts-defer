@@ -1,0 +1,18 @@
+# GPU serving image (NVIDIA L4). The CUDA runtime comes from the torch wheels in uv.lock, the
+# driver from the host (docker run --gpus all, NVIDIA Container Toolkit, driver >= 580).
+# data/exp, out/ and the Hugging Face cache are mounted at run time, never baked in.
+FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+RUN useradd --create-home app
+WORKDIR /app
+ENV UV_COMPILE_BYTECODE=1 PATH="/app/.venv/bin:$PATH" HOST=0.0.0.0 PORT=8000 \
+    HF_HOME=/hf EXP_DIR=/app/data/exp MODEL_DIR=/app/out/lora-rag
+COPY pyproject.toml uv.lock ./
+COPY src ./src
+RUN uv sync --frozen --no-dev --extra train --extra embed && mkdir -p /hf && chown -R app:app /app /hf
+USER app
+EXPOSE 8000
+# loading the model and the indexes takes a while
+HEALTHCHECK --interval=30s --timeout=3s --start-period=300s \
+  CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+CMD ["python", "-m", "hts_defer.serve"]
