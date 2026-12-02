@@ -29,7 +29,15 @@ def percentile(values: list[float], p: float) -> float:
     return s[max(0, math.ceil(p / 100 * len(s)) - 1)]
 
 
-async def run(url: str, concurrency: int, requests: int, warmup: int) -> dict:
+def add_cost(result: dict, usd_per_hour: float) -> dict:
+    """Serving cost per 1k items at the measured throughput, for a machine billed per hour."""
+    rps = result["rps"]
+    return {**result, "usd_per_hour": usd_per_hour,
+            "usd_per_1k_items": usd_per_hour / (rps * 3600) * 1000 if rps else None}
+
+
+async def run(url: str, concurrency: int, requests: int, warmup: int,
+              descriptions: list[str] = DESCRIPTIONS) -> dict:
     endpoint = url.rstrip("/") + "/classify"
     lat: list[float] = []
     errors = 0
@@ -40,7 +48,7 @@ async def run(url: str, concurrency: int, requests: int, warmup: int) -> dict:
         async def worker() -> None:
             nonlocal errors
             for i in ids:
-                body = {"description": DESCRIPTIONS[i % len(DESCRIPTIONS)] + f" model {i}"}
+                body = {"description": descriptions[i % len(descriptions)] + f" model {i}"}
                 t0 = time.perf_counter()
                 try:
                     ok = (await client.post(endpoint, json=body)).status_code == 200
@@ -71,8 +79,18 @@ def main() -> None:
     ap.add_argument("--requests", type=int, default=200)
     ap.add_argument("--warmup", type=int, default=20)
     ap.add_argument("--out", help="also write the JSON here")
+    ap.add_argument("--usd-per-hour", type=float, help="machine price; adds usd_per_1k_items")
+    ap.add_argument("--descriptions-file", help="one product description per line")
     a = ap.parse_args()
-    result = asyncio.run(run(a.url, a.concurrency, a.requests, a.warmup))
+    descs = DESCRIPTIONS
+    if a.descriptions_file:
+        with open(a.descriptions_file, encoding="utf-8") as f:
+            descs = [x.strip()[:1900] for x in f if x.strip()]  # room for the " model i" suffix
+        if not descs:
+            raise SystemExit(f"{a.descriptions_file}: no descriptions")
+    result = asyncio.run(run(a.url, a.concurrency, a.requests, a.warmup, descs))
+    if a.usd_per_hour is not None:
+        result = add_cost(result, a.usd_per_hour)
     text = json.dumps(result, indent=2)
     print(text)
     if a.out:
