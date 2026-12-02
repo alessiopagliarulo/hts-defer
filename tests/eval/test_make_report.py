@@ -1,0 +1,103 @@
+import importlib.util
+import json
+from pathlib import Path
+
+import numpy as np
+
+from hts_defer.eval.experiment import RawPred, write_models
+
+spec = importlib.util.spec_from_file_location(
+    "make_report", Path(__file__).resolve().parents[2] / "scripts" / "make_report.py"
+)
+mr = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mr)
+
+CODES = [f"{i:04d}{i % 7:02d}0000" for i in range(1000, 1012)]
+
+
+def raws(arm, split, n, kind, seed, strong=0.95):
+    rng = np.random.default_rng(seed)
+    out = []
+    for i in range(n):
+        gold = CODES[i % len(CODES)]
+        others = [c for c in CODES if c != gold]
+        top = gold if rng.random() < strong else others[int(rng.integers(len(others)))]
+        cands = [top, *others[:3]] if top == gold else [top, gold, *others[:2]]
+        cands = list(dict.fromkeys(cands))
+        if kind == "prob":
+            s = list(np.array([0.6, 0.2, 0.1, 0.1][: len(cands)]) / sum([0.6, 0.2, 0.1, 0.1][: len(cands)]))
+        else:
+            s = [-1.0 - 3 * j - float(rng.random()) for j in range(len(cands))]
+        out.append(RawPred(arm=arm, split=split, ruling_id=f"{split}-{i}", gold=gold,
+                           gold_padded=i % 4 == 0, candidates=list(zip(cands, s, strict=True)),
+                           score_kind=kind, latency_ms=10.0 + i % 5, cost_usd=0.001))
+    return out
+
+
+def setup(tmp_path, test_seed=3):
+    raw = tmp_path / "raw"
+    for arm, kind in (("bm25-vote", "prob"), ("lora-rag", "loglik"), ("lora-norag", "loglik")):
+        for split, n in (("cal_temp", 120), ("cal_gate", 300), ("test", 80)):
+            seed = (test_seed if split == "test" else 1) + len(arm)
+            write_models(raws(arm, split, n, kind, seed), raw / f"{arm}_{split}.jsonl")
+    res = tmp_path / "results"
+    res.mkdir(parents=True)
+    (res / "dedupe.json").write_text(json.dumps({"0.5": ["test-0", "test-1"], "0.6": {"test_ids": ["test-0"]}}))
+    (res / "loadtest_gpu.json").write_text(json.dumps(
+        {"name": "lora gpu", "p50_ms": 120.0, "p95_ms": 300.0, "rps": 9.5, "usd_per_1k_items": 0.12}))
+    readme = tmp_path / "README.md"
+    readme.write_text("# Title\n\nintro\n\n<!-- results:start -->\nold\n<!-- results:end -->\n\nfooter\n")
+    return raw, res, readme
+
+
+def run(tmp_path, **kw):
+    raw, res, readme = setup(tmp_path, **kw)
+    mr.main(["--raw-dir", str(raw), "--results-dir", str(res), "--readme", str(readme)])
+    return res, readme
+
+
+def no_nan(txt: str):
+    return json.loads(txt, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
+
+
+def test_end_to_end(tmp_path, capsys):
+    res, readme = run(tmp_path)
+    for f in ("bm25-vote", "lora-rag", "lora-norag", "handoff", "paired"):
+        no_nan((res / f"{f}.json").read_text())
+    assert not (res / "claude-rag.json").exists()  # missing arm is skipped
+    lora = json.loads((res / "lora-rag.json").read_text())
+    assert lora["n"] == 80 and lora["score_kind"] == "loglik"
+    assert lora["acc10_unpadded_gold"]["n"] + lora["acc10_padded_gold"]["n"] == 80
+    assert lora["recall_ceiling"]["10"] >= lora["accuracy"]["10"]["acc"]
+    assert lora["no_near_dup_0.5"]["acc10"]["n"] == 78 and lora["no_near_dup_0.6"]["acc10"]["n"] == 79
+    hand = json.loads((res / "handoff.json").read_text())
+    assert len(hand["lora-rag"]) == 6 and hand["lora-rag"][0]["wording"].startswith("empirically checked")
+    paired = json.loads((res / "paired.json").read_text())
+    assert paired[0]["a"] == "lora-rag" and paired[0]["b"] == "lora-norag" and "mcnemar" in paired[0]["10"]
+    text = readme.read_text()
+    assert text.startswith("# Title\n\nintro\n\n<!-- results:start -->")
+    assert text.endswith("<!-- results:end -->\n\nfooter\n") and "\nold\n" not in text
+    assert "ATLAS (published, random split, not comparable)" in text and "lora gpu" in text
+    assert (res / "results.md").read_text() in text
+    print(text)
+
+
+def test_deterministic(tmp_path):
+    res, readme = run(tmp_path)
+    first = {p.name: p.read_text() for p in res.glob("*.json")} | {"README": readme.read_text()}
+    raw = tmp_path / "raw"
+    mr.main(["--raw-dir", str(raw), "--results-dir", str(res), "--readme", str(readme)])
+    assert first == {p.name: p.read_text() for p in res.glob("*.json")} | {"README": readme.read_text()}
+
+
+def test_temperature_uses_cal_temp_only(tmp_path):
+    res1, _ = run(tmp_path / "a", test_seed=3)
+    res2, _ = run(tmp_path / "b", test_seed=99)
+    t1 = json.loads((res1 / "lora-rag.json").read_text())["temperature"]
+    t2 = json.loads((res2 / "lora-rag.json").read_text())["temperature"]
+    assert t1 == t2
+    assert json.loads((res1 / "bm25-vote.json").read_text())["temperature"] == 1.0
+    # changing cal_temp does change it
+    cal = mr.load(tmp_path / "a" / "raw", "lora-rag", "cal_temp")
+    flat = [r.model_copy(update={"candidates": [(c, s * 5) for c, s in r.candidates]}) for r in cal]
+    assert mr.fit_temperature(flat) != mr.fit_temperature(cal)
