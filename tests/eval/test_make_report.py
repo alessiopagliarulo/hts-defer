@@ -42,7 +42,9 @@ def setup(tmp_path, test_seed=3):
             write_models(raws(arm, split, n, kind, seed), raw / f"{arm}_{split}.jsonl")
     res = tmp_path / "results"
     res.mkdir(parents=True)
-    (res / "dedupe.json").write_text(json.dumps({"0.5": ["test-0", "test-1"], "0.6": {"test_ids": ["test-0"]}}))
+    (res / "dedupe.json").write_text(json.dumps({"test_near_duplicates_in_train": {
+        "0.5": {"count": 2, "ruling_ids": ["test-0", "test-1"]},
+        "0.6": {"count": 1, "ruling_ids": ["test-0"]}, "0.8": {"count": 0, "ruling_ids": []}}}))
     (res / "loadtest_gpu.json").write_text(json.dumps(
         {"name": "lora gpu", "p50_ms": 120.0, "p95_ms": 300.0, "rps": 9.5, "usd_per_1k_items": 0.12}))
     readme = tmp_path / "README.md"

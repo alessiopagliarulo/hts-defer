@@ -109,8 +109,8 @@ class ClaudeClassifier:
 
     def predict(self, description: str, hits: list[Hit]) -> Prediction:
         prompt = build_prompt(description, hits)
-        # shortcut: ~3 chars per token estimate, plus full max_tokens output; swap in a token counter if too loose
-        self.cap.check(self.prices.cost(len(SYSTEM + prompt) // 3 + 1, MAX_TOKENS))
+        # conservative ~2 chars per token (ids and digits tokenize densely), plus full max_tokens output
+        self.cap.check(self.prices.cost(len(SYSTEM + prompt) // 2 + 1, MAX_TOKENS))
         t0 = time.perf_counter()
         resp = self.client.messages.create(
             model=self.model,

@@ -31,7 +31,7 @@ def percentile(values: list[float], p: float) -> float:
 
 def add_cost(result: dict, usd_per_hour: float) -> dict:
     """Serving cost per 1k items at the measured throughput, for a machine billed per hour."""
-    rps = result["rps"]
+    rps = result["rps"] * (1 - result["errors"] / result["requests"]) if result["requests"] else 0.0
     return {**result, "usd_per_hour": usd_per_hour,
             "usd_per_1k_items": usd_per_hour / (rps * 3600) * 1000 if rps else None}
 

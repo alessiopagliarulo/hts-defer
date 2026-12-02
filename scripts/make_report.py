@@ -23,6 +23,7 @@ from hts_defer.schema import LEVELS
 
 START, END = "<!-- results:start -->", "<!-- results:end -->"
 ALPHAS, GATE_LEVELS, DELTA = (0.10, 0.05, 0.01), (10, 6), 0.05
+DUP_THRESHOLDS = ("0.5", "0.6", "0.8")
 T_GRID = np.geomspace(0.05, 50.0, 120)
 WORDING = "empirically checked under a time split (no formal bound)"
 
@@ -76,15 +77,10 @@ def acc_ci(ok: np.ndarray) -> dict:
 
 
 def dup_ids(dedupe: dict, thr: str) -> set[str] | None:
-    """Test near-duplicate ids at a threshold, read defensively from several plausible layouts."""
-    for src in (dedupe.get(thr), (dedupe.get("test") or {}).get(thr), (dedupe.get("thresholds") or {}).get(thr)):
-        if isinstance(src, dict):
-            src = next((v for k, v in src.items() if "test" in k and isinstance(v, list)), None) or next(
-                (v for v in src.values() if isinstance(v, list)), None
-            )
-        if isinstance(src, list):
-            return {str(x) for x in src}
-    return None
+    """Test ids with a near-duplicate in train at a MinHash threshold (scripts/build_experiment.py layout)."""
+    if not dedupe:
+        return None
+    return set(dedupe["test_near_duplicates_in_train"][thr]["ruling_ids"])  # KeyError = layout changed
 
 
 def arm_result(arm: str, test: list[RawPred], temp: float, dedupe: dict) -> dict:
@@ -102,7 +98,7 @@ def arm_result(arm: str, test: list[RawPred], temp: float, dedupe: dict) -> dict
         str(lv): float(correct_vector(gold, ranked, lv, k=10**6).mean()) for lv in LEVELS
     }
     ids = np.array([r.ruling_id for r in test])
-    for thr in ("0.5", "0.6"):
+    for thr in DUP_THRESHOLDS:
         dups = dup_ids(dedupe, thr)
         if dups is None:
             continue
@@ -183,6 +179,12 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict]) -> str:
                          "$/1k items", "p50 ms"], rows), ""]
         pad = [[a, pct_ci(r["acc10_unpadded_gold"]), str(r["acc10_unpadded_gold"]["n"]),
                 pct_ci(r["acc10_padded_gold"]), str(r["acc10_padded_gold"]["n"])] for a, r in arms.items()]
+        dup = [[a, *[pct_ci(r.get(f"no_near_dup_{t}", {}).get("acc10")) for t in DUP_THRESHOLDS]]
+               for a, r in arms.items()]
+        parts += ["### 10-digit accuracy on test items with no near-duplicate in train", "",
+                  table(["System", *[f"MinHash < {t}" for t in DUP_THRESHOLDS]], dup), "",
+                  ("Intervals treat rulings as independent; product families make them somewhat too "
+                   "narrow. Paired p-values are not corrected for multiple comparisons."), ""]
         parts += ["### 10-digit accuracy by label type", "",
                   table(["System", "Unpadded gold", "n", "8-digit gold padded with 00", "n"], pad), ""]
     if hand:
@@ -197,7 +199,7 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict]) -> str:
         parts += ["### Hand-off: accuracy of auto-filed items", "",
                   (f"Gate calibrated on cal_gate, checked on test. Guarantee is {WORDING}. "
                   "Achieved accuracy has a two-sided 95% Clopper-Pearson interval."), "",
-                  table(["System", "Level", "Promised", "Achieved [95% CI]", "Auto-filed", "n auto",
+                  table(["System", "Level", "Target (1 - alpha)", "Achieved [95% CI]", "Auto-filed", "n auto",
                          "Error CI below alpha"], rows), ""]
     if pair:
         rows = [[f"{p['a']} vs {p['b']}", str(lv), str(p["n"]), pct(p[lv]["acc_a"]), pct(p[lv]["acc_b"]),
@@ -230,7 +232,7 @@ def main(argv: list[str] | None = None) -> None:
     if (out / "dedupe.json").exists():
         dedupe = json.loads((out / "dedupe.json").read_text())
         print("dedupe.json keys:", sorted(dedupe))
-        print("near-dup ids found at:", [t for t in ("0.5", "0.6", "0.8") if dup_ids(dedupe, t) is not None])
+        print("near-dup counts:", {t: len(dup_ids(dedupe, t)) for t in DUP_THRESHOLDS})
 
     arms, temps, hand, tests = {}, {}, {}, {}
     for arm in ARMS:
@@ -240,7 +242,11 @@ def main(argv: list[str] | None = None) -> None:
             continue
         tests[arm] = test
         cal_t = load(a.raw_dir, arm, "cal_temp")
-        temps[arm] = fit_temperature(cal_t) if test[0].score_kind == "loglik" and cal_t else 1.0
+        if test[0].score_kind == "loglik" and not cal_t:
+            raise SystemExit(f"{arm}: loglik scores need a cal_temp file to fit the temperature")
+        temps[arm] = fit_temperature(cal_t) if test[0].score_kind == "loglik" else 1.0
+        if temps[arm] in (T_GRID[0], T_GRID[-1]):
+            print(f"WARNING {arm}: temperature {temps[arm]} is at the grid edge")
         arms[arm] = arm_result(arm, test, temps[arm], dedupe)
         (out / f"{arm}.json").write_text(json.dumps(clean(arms[arm]), indent=2) + "\n")
         cal_g = load(a.raw_dir, arm, "cal_gate")

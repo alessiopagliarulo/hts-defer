@@ -31,13 +31,17 @@ def done_ids(path: Path) -> set[str]:
     if not path.exists():
         return set()
     good, ids = [], set()
-    for line in path.read_text(encoding="utf-8").splitlines():
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for line in lines:
         try:
             ids.add(RawPred.model_validate_json(line).ruling_id)
             good.append(line)
         except ValueError:
             pass
-    path.write_text("".join(x + "\n" for x in good), encoding="utf-8")
+    if len(good) != len(lines):  # drop the torn line atomically, so a kill here loses nothing
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text("".join(x + "\n" for x in good), encoding="utf-8")
+        tmp.replace(path)
     return ids
 
 

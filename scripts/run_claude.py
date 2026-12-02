@@ -15,7 +15,15 @@ from pathlib import Path
 
 import anthropic
 
-from hts_defer.eval.baselines import BudgetExceeded, ClaudeClassifier, Prices, SpendCap
+from hts_defer.eval.baselines import (
+    MAX_TOKENS,
+    SYSTEM,
+    BudgetExceeded,
+    ClaudeClassifier,
+    Prices,
+    SpendCap,
+)
+from hts_defer.eval.baselines import build_prompt as claude_prompt
 from hts_defer.eval.experiment import EXP_DIR, EvalItem, RawPred, raw_path, read_models
 
 ARM, SPLIT = "claude-rag", "test"
@@ -28,9 +36,12 @@ def predict_with_retry(clf: ClaudeClassifier, item: EvalItem):
         try:
             return clf.predict(item.ruling.description, item.hits)
         except RETRYABLE as e:
+            if isinstance(e, anthropic.APIConnectionError):  # may have been billed: charge the worst case
+                prompt = claude_prompt(item.ruling.description, item.hits)
+                clf.cap.add(clf.prices.cost(len(SYSTEM + prompt) // 2 + 1, MAX_TOKENS))
             if attempt == MAX_TRIES - 1:
                 raise
-            wait = 2.0**attempt
+            wait = min(60.0, 5.0 * 2**attempt)
             print(f"{type(e).__name__}, retry {attempt + 1}/{MAX_TRIES - 1} in {wait:.0f}s", file=sys.stderr)
             time.sleep(wait)
 
@@ -40,9 +51,20 @@ def run(client, items: list[EvalItem], out: Path, model: str, prices: Prices, ca
     cap = SpendCap(cap_usd)
     done: set[str] = set()
     if out.exists():
-        for r in read_models(RawPred, out):
+        lines = out.read_text(encoding="utf-8").splitlines()
+        good = []
+        for line in lines:
+            try:
+                r = RawPred.model_validate_json(line)
+            except ValueError:  # torn line from a kill mid-write
+                continue
+            good.append(line)
             done.add(r.ruling_id)
             cap.add(r.cost_usd)
+        if len(good) != len(lines):
+            tmp = out.with_suffix(".tmp")
+            tmp.write_text("".join(x + "\n" for x in good), encoding="utf-8")
+            tmp.replace(out)
     todo = [i for i in items if i.ruling.ruling_id not in done]
     todo = todo[:limit] if limit > 0 else todo
     print(f"{len(done)} done, {len(todo)} to run, spent ${cap.spent_usd:.4f} of ${cap_usd:.2f}")
@@ -79,11 +101,14 @@ def main() -> None:
         out = Path(a.raw_dir) / out.name
     items = read_models(EvalItem, Path(a.eval_file))
     try:
-        spent = run(anthropic.Anthropic(), items, out, a.model, Prices(a.input_per_mtok, a.output_per_mtok),
+        spent = run(anthropic.Anthropic(max_retries=0), items, out, a.model, Prices(a.input_per_mtok, a.output_per_mtok),
                     a.cap_usd, a.limit)
     except BudgetExceeded as e:
         print(f"STOPPED, budget: {e}", file=sys.stderr)
         sys.exit(2)
+    except RETRYABLE as e:
+        print(f"STOPPED after {MAX_TRIES} tries: {type(e).__name__}; re-run to resume", file=sys.stderr)
+        sys.exit(3)
     print(f"done, total spend ${spent:.4f}")
 
 

@@ -84,6 +84,9 @@ def _loadtest():
 
 
 def test_loadtest_cost():
-    r = _loadtest().add_cost({"rps": 2.0}, 0.8)
+    r = _loadtest().add_cost({"rps": 2.0, "requests": 10, "errors": 0}, 0.8)
     assert r["usd_per_hour"] == 0.8 and abs(r["usd_per_1k_items"] - 0.8 / 7200 * 1000) < 1e-12
-    assert _loadtest().add_cost({"rps": 0.0}, 0.8)["usd_per_1k_items"] is None
+    # failed requests are not served items: half failing doubles the cost per item
+    r = _loadtest().add_cost({"rps": 2.0, "requests": 10, "errors": 5}, 0.8)
+    assert abs(r["usd_per_1k_items"] - 0.8 / 3600 * 1000) < 1e-12
+    assert _loadtest().add_cost({"rps": 0.0, "requests": 0, "errors": 0}, 0.8)["usd_per_1k_items"] is None
