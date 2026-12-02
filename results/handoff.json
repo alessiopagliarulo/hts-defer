@@ -1,0 +1,88 @@
+{
+  "bm25-vote": [
+    {
+      "level": 10,
+      "alpha": 0.1,
+      "promised_accuracy": 0.9,
+      "tau": null,
+      "calibration_ucb": 1.0,
+      "n_auto": 0,
+      "auto_fraction": 0.0,
+      "achieved_accuracy": null,
+      "achieved_lo": null,
+      "achieved_hi": null,
+      "error_ci_below_alpha": false,
+      "wording": "empirically checked under a time split (no formal bound)"
+    },
+    {
+      "level": 10,
+      "alpha": 0.05,
+      "promised_accuracy": 0.95,
+      "tau": null,
+      "calibration_ucb": 1.0,
+      "n_auto": 0,
+      "auto_fraction": 0.0,
+      "achieved_accuracy": null,
+      "achieved_lo": null,
+      "achieved_hi": null,
+      "error_ci_below_alpha": false,
+      "wording": "empirically checked under a time split (no formal bound)"
+    },
+    {
+      "level": 10,
+      "alpha": 0.01,
+      "promised_accuracy": 0.99,
+      "tau": null,
+      "calibration_ucb": 1.0,
+      "n_auto": 0,
+      "auto_fraction": 0.0,
+      "achieved_accuracy": null,
+      "achieved_lo": null,
+      "achieved_hi": null,
+      "error_ci_below_alpha": false,
+      "wording": "empirically checked under a time split (no formal bound)"
+    },
+    {
+      "level": 6,
+      "alpha": 0.1,
+      "promised_accuracy": 0.9,
+      "tau": null,
+      "calibration_ucb": 1.0,
+      "n_auto": 0,
+      "auto_fraction": 0.0,
+      "achieved_accuracy": null,
+      "achieved_lo": null,
+      "achieved_hi": null,
+      "error_ci_below_alpha": false,
+      "wording": "empirically checked under a time split (no formal bound)"
+    },
+    {
+      "level": 6,
+      "alpha": 0.05,
+      "promised_accuracy": 0.95,
+      "tau": null,
+      "calibration_ucb": 1.0,
+      "n_auto": 0,
+      "auto_fraction": 0.0,
+      "achieved_accuracy": null,
+      "achieved_lo": null,
+      "achieved_hi": null,
+      "error_ci_below_alpha": false,
+      "wording": "empirically checked under a time split (no formal bound)"
+    },
+    {
+      "level": 6,
+      "alpha": 0.01,
+      "promised_accuracy": 0.99,
+      "tau": null,
+      "calibration_ucb": 1.0,
+      "n_auto": 0,
+      "auto_fraction": 0.0,
+      "achieved_accuracy": null,
+      "achieved_lo": null,
+      "achieved_hi": null,
+      "error_ci_below_alpha": false,
+      "wording": "empirically checked under a time split (no formal bound)"
+    }
+  ]
+}

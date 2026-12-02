@@ -1,0 +1,67 @@
+{
+  "protocol_report": {
+    "train": 36192,
+    "cal_temp": {
+      "before": 2585,
+      "after": 2581,
+      "dropped_dup": 4
+    },
+    "cal_gate": {
+      "before": 5170,
+      "after": 5166,
+      "dropped_dup": 4
+    },
+    "test": {
+      "before": 7755,
+      "after": 7754,
+      "dropped_dup": 1
+    }
+  },
+  "subset_sizes": {
+    "cal_temp": 1000,
+    "cal_gate": 1500,
+    "test": 400
+  },
+  "test_near_duplicates_in_train": {
+    "0.5": {
+      "count": 1,
+      "ruling_ids": [
+        "NY N348681"
+      ]
+    },
+    "0.6": {
+      "count": 0,
+      "ruling_ids": []
+    },
+    "0.8": {
+      "count": 0,
+      "ruling_ids": []
+    }
+  },
+  "hybrid_recall_at_hits_k": {
+    "k": 10,
+    "by_split_and_level": {
+      "cal_temp": {
+        "2": 0.865,
+        "4": 0.689,
+        "6": 0.571,
+        "8": 0.469,
+        "10": 0.4
+      },
+      "cal_gate": {
+        "2": 0.8853333333333333,
+        "4": 0.736,
+        "6": 0.58,
+        "8": 0.4266666666666667,
+        "10": 0.3373333333333333
+      },
+      "test": {
+        "2": 0.925,
+        "4": 0.75,
+        "6": 0.59,
+        "8": 0.455,
+        "10": 0.3375
+      }
+    }
+  }
+}
