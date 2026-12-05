@@ -1,6 +1,6 @@
 """Selective classification with risk control: the accuracy target the product needs.
 
-Guarantee: with probability >= 1 - delta over the draw of the calibration set, the error rate
+Bound (holds only if calibration and deployment items are exchangeable): with probability >= 1 - delta over the draw of the calibration set, the error rate
 among items the gate AUTO-FILES is <= alpha, i.e. auto-filed accuracy >= 1 - alpha.
 
 How: confidence = top-1 probability at `level` (probabilities summed by prefix). Thresholds come
@@ -14,8 +14,7 @@ Assumption: calibration and deployment items are exchangeable (i.i.d.). Limitati
 (calibrate on old rulings, deploy on new ones) breaks this, so under a time split there is NO
 formal bound: call it "empirically checked under shift" and report the test-side error among
 auto-filed items with its own Clopper-Pearson interval against alpha. Near-duplicate product
-families also shrink the effective sample size below the n used in the bound. This is NOT the same as split-conformal set coverage, which does not bound the error
-rate among singleton/auto-filed items.
+families also shrink the effective sample size below the n used in the bound.
 
 Practical note: the first (highest) grid point must hold enough calibration items to pass on its
 own (e.g. 0 errors in 59 items is needed for alpha = delta = 0.05), else the gate defers all.

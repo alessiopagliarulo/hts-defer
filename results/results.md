@@ -5,6 +5,8 @@
 | bm25-vote | 400 | 63.2% [58.7%, 68.0%] | 41.5% [36.8%, 46.2%] | 28.5% [24.0%, 33.0%] | 20.8% [16.8%, 24.8%] | 16.0% [12.5%, 19.8%] | 30.8% | 0.00 | 0 |
 | ATLAS (published, random split, not comparable) | - | - | - | 57.5% | - | 40.0% | - | - | - |
 
+Acc@k: the top-ranked code is right on its first k digits. Recall ceiling @10: the gold code is among the candidates at all. $/1k items and p50 ms: inference cost and median latency.
+
 ### 10-digit accuracy on test items with no near-duplicate in train
 
 | System | MinHash < 0.5 | MinHash < 0.6 | MinHash < 0.8 |
@@ -34,7 +36,7 @@ Gold codes are checked against the current USITC schedule (scripts/gold_validity
 
 Gate calibrated on cal_gate, checked on test. The accuracy target is empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
 
-| System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error below alpha (one-sided 97.5% CP bound) |
+| System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Test error under target? (upper end of two-sided 95% CP) |
 |---|---|---|---|---|---|---|
 | bm25-vote | 10 | 90.0% | - | 0.0% | 0 | n/a |
 | bm25-vote | 10 | 95.0% | - | 0.0% | 0 | n/a |
@@ -68,7 +70,7 @@ A wrong auto-filed code costs $500 (assumption, not a sourced figure); a broker 
 | hierarchical 10>8>6>4, target 99.0% | 0.0 | 1000.0 | $15,000 |
 | cost-optimal 10-digit threshold (picked on cal_gate) | 0.0 | 1000.0 | $15,000 |
 
-Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test. A saving counts only when its 95% bootstrap CI is below zero. The 9 cost pairs are not corrected for multiple comparisons, and the bootstrap resamples test items only, holding the cal_gate threshold fixed.
+Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test. A saving counts only when its 95% bootstrap CI is below zero. The 9 cost pairs are not corrected for multiple comparisons, and the bootstrap resamples test items only, holding the cal_gate threshold fixed. These thresholds minimise cost with no error target, so they can auto-file items the risk-controlled gate above refuses.
 
 | Cost of a wrong code | Cost of a review | Auto-filed | Expected cost / 1k | Defer everything / 1k | Difference [95% CI] | Saves (CI below 0) |
 |---|---|---|---|---|---|---|

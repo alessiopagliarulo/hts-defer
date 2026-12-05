@@ -2,7 +2,7 @@
 
 Time-ordered four-way split: oldest -> train, then cal_temp (tunes the classifier's softmax
 temperature), cal_gate (calibrates the hand-off gate; must be a DIFFERENT set from cal_temp or the
-gate's guarantee is void), newest -> test. Items in cal_temp, cal_gate and test that have a
+gate's calibration is invalid), newest -> test. Items in cal_temp, cal_gate and test that have a
 near-duplicate in train are dropped, so no reported number rewards memorising a twin.
 """
 from __future__ import annotations

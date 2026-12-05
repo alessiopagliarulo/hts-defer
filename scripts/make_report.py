@@ -275,7 +275,9 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: di
                      "-", pct(ATLAS["10"]), "-", "-", "-"])
         parts += ["### Accuracy on the time-split test set (95% bootstrap CIs)", "",
                   table(["System", "n", *[f"Acc@{lv}" for lv in LEVELS], "Recall ceiling @10",
-                         "$/1k items", "p50 ms"], rows), ""]
+                         "$/1k items", "p50 ms"], rows), "",
+                  ("Acc@k: the top-ranked code is right on its first k digits. Recall ceiling @10: the gold code is "
+                   "among the candidates at all. $/1k items and p50 ms: inference cost and median latency."), ""]
         pad = [[a, pct_ci(r["acc10_unpadded_gold"]), str(r["acc10_unpadded_gold"]["n"]),
                 pct_ci(r["acc10_padded_gold"]), str(r["acc10_padded_gold"]["n"])] for a, r in arms.items()]
         def dup_cell(r: dict, t: str) -> str:
@@ -312,7 +314,7 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: di
                   (f"Gate calibrated on cal_gate, checked on test. The accuracy target is {WORDING}. "
                   "Achieved accuracy has a two-sided 95% Clopper-Pearson interval."), "",
                   table(["System", "Level", "Target (1 - alpha)", "Achieved [95% CI]", "Auto-filed", "n auto",
-                         "Error below alpha (one-sided 97.5% CP bound)"], rows), ""]
+                         "Test error under target? (upper end of two-sided 95% CP)"], rows), ""]
         rows = []
         for a, hr in hand.items():
             for h in (h for h in hr if h["mode"] == "hierarchical"):
@@ -350,7 +352,8 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: di
             parts += [(f"Sensitivity ({a}): cost-optimal 10-digit threshold for each cost pair, picked on "
                        "cal_gate, costed on test. A saving counts only when its 95% bootstrap CI is below zero. The 9 cost "
                        "pairs are not corrected for multiple comparisons, and the bootstrap resamples test items "
-                       "only, holding the cal_gate threshold fixed."), "",
+                       "only, holding the cal_gate threshold fixed. These thresholds minimise cost with no error target, so "
+                       "they can auto-file items the risk-controlled gate above refuses."), "",
                       table(["Cost of a wrong code", "Cost of a review", "Auto-filed", "Expected cost / 1k",
                              "Defer everything / 1k", "Difference [95% CI]", "Saves (CI below 0)"], rows), ""]
     if pair:

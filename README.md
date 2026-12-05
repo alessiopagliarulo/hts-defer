@@ -1,23 +1,13 @@
 # hts-defer
 
-hts-defer assigns US Harmonized Tariff Schedule (HTS) codes to product descriptions. It auto-files the codes it
-is sure about and hands the rest to a customs broker. The share of auto-filed items that may be wrong is set by a
-target (for example 5%), and whether the target holds is checked on held-out, later rulings. With the only model
-that has run so far (the `bm25-vote` baseline), the gate files 0 of 400 test items at every target: its confidence
-is not reliable enough to auto-file anything (`results/handoff.json`).
+hts-defer predicts the 10-digit US Harmonized Tariff Schedule (HTS) code for a product description, auto-files the
+codes it is confident about under an error target (for example at most 5% wrong), and sends the rest to a human
+customs broker. It is evaluated on 400 customs rulings dated after the 36,192 rulings it learns from.
 
-The gate (`src/hts_defer/handoff/risk_control.py`) picks a confidence threshold on a calibration set so that the
-Clopper-Pearson upper bound (one-sided, confidence 1 - delta, delta = 0.05) on the error rate of auto-filed items
-stays under the target. Thresholds come from a fixed grid from 0.95 down to 0.30, scanned in order and stopping at the
-first failure (fixed-sequence testing, so no multiple-testing correction is needed). Under a time split,
-calibration and test rulings are not exchangeable, so this is a target, not a guarantee: the report gives the
-test-side error rate of auto-filed items with its own Clopper-Pearson interval.
-
-The hierarchical gate (`src/hts_defer/handoff/hierarchy.py`) backs off when the full code is uncertain: it tries
-10 digits, then 8, 6 and 4, and auto-files at the deepest level whose calibrated gate passes the target, else defers.
-Each level's gate is calibrated only on the calibration items that deeper levels did not file. Each level is tested
-at delta = 0.05 on its own, so all four hold together with probability at least 0.80 (no correction), and its
-blended accuracy mixes granularities (a 4-digit filing is right when its 4 digits are).
+Results so far: only the BM25 retrieval baseline (`bm25-vote`) has run. It gets 16.0% of codes exactly right
+(63.2% at 2 digits), and its confidence was never reliable enough to auto-file anything: at the 90, 95 and 99% targets, all 400
+test items went to a broker (`results/bm25-vote.json`, `results/handoff.json`). 73 of the 400 test labels are codes
+that no longer exist in today's schedule, and it gets none of those right (`results/gold_validity.json`).
 
 ## Status (what has actually run)
 
@@ -52,6 +42,22 @@ same fixed random subsets (1,000 / 1,500 / 400 items).
 - Sample size limits: with 400 test items, a 95% interval around 16% accuracy is about +-3.6 points. A 99% target
   can only pass calibration with at least 299 error-free auto-filed calibration items (0.99^299 < 0.05), so at the
   1,500-item `cal_gate` the 99% target is only reachable by a very confident model.
+
+## How the hand-off gate works
+
+Terms: alpha is the allowed error rate among auto-filed items (the target is 1 - alpha); delta = 0.05 is the
+allowed chance that the calibration check itself is wrong.
+
+The gate (`src/hts_defer/handoff/risk_control.py`) picks a confidence threshold on a calibration set so that the
+Clopper-Pearson upper bound (one-sided, confidence 1 - delta, delta = 0.05) on the error rate of auto-filed items
+stays under the target. Thresholds come from a fixed grid from 0.95 down to 0.30, scanned in order and stopping at the
+first failure (fixed-sequence testing, so no multiple-testing correction is needed). Under a time split,
+calibration and test rulings are not exchangeable, so this is a target, not a guarantee: the report gives the
+test-side error rate of auto-filed items with its own Clopper-Pearson interval.
+
+The hierarchical gate (`src/hts_defer/handoff/hierarchy.py`) backs off when the full code is uncertain: it tries
+10 digits, then 8, 6 and 4, and auto-files at the deepest level whose calibrated gate passes the target, else defers.
+Each level is calibrated only on the calibration items deeper levels did not file (details under Results).
 
 ## Data
 
@@ -88,6 +94,8 @@ underlying rulings come from US Customs and Border Protection (CROSS).
 | bm25-vote | 400 | 63.2% [58.7%, 68.0%] | 41.5% [36.8%, 46.2%] | 28.5% [24.0%, 33.0%] | 20.8% [16.8%, 24.8%] | 16.0% [12.5%, 19.8%] | 30.8% | 0.00 | 0 |
 | ATLAS (published, random split, not comparable) | - | - | - | 57.5% | - | 40.0% | - | - | - |
 
+Acc@k: the top-ranked code is right on its first k digits. Recall ceiling @10: the gold code is among the candidates at all. $/1k items and p50 ms: inference cost and median latency.
+
 ### 10-digit accuracy on test items with no near-duplicate in train
 
 | System | MinHash < 0.5 | MinHash < 0.6 | MinHash < 0.8 |
@@ -117,7 +125,7 @@ Gold codes are checked against the current USITC schedule (scripts/gold_validity
 
 Gate calibrated on cal_gate, checked on test. The accuracy target is empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
 
-| System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error below alpha (one-sided 97.5% CP bound) |
+| System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Test error under target? (upper end of two-sided 95% CP) |
 |---|---|---|---|---|---|---|
 | bm25-vote | 10 | 90.0% | - | 0.0% | 0 | n/a |
 | bm25-vote | 10 | 95.0% | - | 0.0% | 0 | n/a |
@@ -151,7 +159,7 @@ A wrong auto-filed code costs $500 (assumption, not a sourced figure); a broker 
 | hierarchical 10>8>6>4, target 99.0% | 0.0 | 1000.0 | $15,000 |
 | cost-optimal 10-digit threshold (picked on cal_gate) | 0.0 | 1000.0 | $15,000 |
 
-Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test. A saving counts only when its 95% bootstrap CI is below zero. The 9 cost pairs are not corrected for multiple comparisons, and the bootstrap resamples test items only, holding the cal_gate threshold fixed.
+Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test. A saving counts only when its 95% bootstrap CI is below zero. The 9 cost pairs are not corrected for multiple comparisons, and the bootstrap resamples test items only, holding the cal_gate threshold fixed. These thresholds minimise cost with no error target, so they can auto-file items the risk-controlled gate above refuses.
 
 | Cost of a wrong code | Cost of a review | Auto-filed | Expected cost / 1k | Defer everything / 1k | Difference [95% CI] | Saves (CI below 0) |
 |---|---|---|---|---|---|---|
