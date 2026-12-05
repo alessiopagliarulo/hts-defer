@@ -55,7 +55,8 @@
         "wrong_filed": 0.0,
         "deferred": 1000.0,
         "cost": 15000.0,
-        "cheapest": true
+        "cheapest": true,
+        "defers_all": true
       },
       {
         "option": "10-digit gate, target 90.0%",
@@ -64,7 +65,8 @@
         "wrong_filed": 0.0,
         "deferred": 1000.0,
         "cost": 15000.0,
-        "cheapest": false
+        "cheapest": false,
+        "defers_all": true
       },
       {
         "option": "10-digit gate, target 95.0%",
@@ -73,7 +75,8 @@
         "wrong_filed": 0.0,
         "deferred": 1000.0,
         "cost": 15000.0,
-        "cheapest": false
+        "cheapest": false,
+        "defers_all": true
       },
       {
         "option": "10-digit gate, target 99.0%",
@@ -82,7 +85,8 @@
         "wrong_filed": 0.0,
         "deferred": 1000.0,
         "cost": 15000.0,
-        "cheapest": false
+        "cheapest": false,
+        "defers_all": true
       },
       {
         "option": "hierarchical 10>8>6>4, target 90.0%",
@@ -91,7 +95,8 @@
         "wrong_filed": 0.0,
         "deferred": 1000.0,
         "cost": 15000.0,
-        "cheapest": false
+        "cheapest": false,
+        "defers_all": true
       },
       {
         "option": "hierarchical 10>8>6>4, target 95.0%",
@@ -100,7 +105,8 @@
         "wrong_filed": 0.0,
         "deferred": 1000.0,
         "cost": 15000.0,
-        "cheapest": false
+        "cheapest": false,
+        "defers_all": true
       },
       {
         "option": "hierarchical 10>8>6>4, target 99.0%",
@@ -109,7 +115,8 @@
         "wrong_filed": 0.0,
         "deferred": 1000.0,
         "cost": 15000.0,
-        "cheapest": false
+        "cheapest": false,
+        "defers_all": true
       },
       {
         "option": "cost-optimal 10-digit threshold (picked on cal_gate)",
@@ -117,7 +124,8 @@
         "wrong_filed": 0.0,
         "deferred": 1000.0,
         "cost": 15000.0,
-        "cheapest": false
+        "cheapest": false,
+        "defers_all": true
       }
     ],
     "sensitivity": [

@@ -192,6 +192,7 @@ def cost_report(cal: list[RawPred], test: list[RawPred], temp: float) -> dict:
     cheapest = min(range(len(opts)), key=lambda i: opts[i]["cost"])
     for i, o in enumerate(opts):
         o["cheapest"] = i == cheapest
+        o["defers_all"] = o["deferred"] == 1000
 
     sens = []
     wrongs, brokers = COST_WRONG["range"], COST_BROKER["range"]
@@ -283,7 +284,7 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: di
                              pct(h["auto_fraction"]), str(h["n_auto"]),
                              "n/a" if not h["n_auto"] else ("yes" if h["error_ci_below_alpha"] else "no")])
         parts += ["### Hand-off: accuracy of auto-filed items", "",
-                  (f"Gate calibrated on cal_gate, checked on test. The accuracy target is a target, {WORDING}. "
+                  (f"Gate calibrated on cal_gate, checked on test. The accuracy target is {WORDING}. "
                   "Achieved accuracy has a two-sided 95% Clopper-Pearson interval."), "",
                   table(["System", "Level", "Target (1 - alpha)", "Achieved [95% CI]", "Auto-filed", "n auto",
                          "Error below alpha (one-sided 97.5% CP bound)"], rows), ""]

@@ -104,7 +104,7 @@ A column equal to the full test set means no test item had a near-duplicate at t
 
 ### Hand-off: accuracy of auto-filed items
 
-Gate calibrated on cal_gate, checked on test. The accuracy target is a target, empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
+Gate calibrated on cal_gate, checked on test. The accuracy target is empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
 
 | System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error below alpha (one-sided 97.5% CP bound) |
 |---|---|---|---|---|---|---|
@@ -180,6 +180,8 @@ Thresholds are picked on `cal_gate` and costed on test; the cheapest option is m
 - A code the hierarchical gate files at fewer than 10 digits is charged a full broker classification, since a broker
   still has to finish it (the broker time a correct prefix saves is not credited), plus the wrong-code cost if the
   filed prefix is wrong.
+- So under this model the hierarchical gate can only tie or cost more than the 10-digit gate at the same target (its
+  10-digit step is the same gate); its value is the share of items it narrows to a prefix, not a lower cost here.
 - A saving against "defer everything" counts only when its 95% bootstrap interval is below zero.
 
 ## Reproduce

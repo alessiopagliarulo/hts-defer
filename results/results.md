@@ -21,7 +21,7 @@ A column equal to the full test set means no test item had a near-duplicate at t
 
 ### Hand-off: accuracy of auto-filed items
 
-Gate calibrated on cal_gate, checked on test. The accuracy target is a target, empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
+Gate calibrated on cal_gate, checked on test. The accuracy target is empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
 
 | System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error below alpha (one-sided 97.5% CP bound) |
 |---|---|---|---|---|---|---|
