@@ -261,11 +261,15 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: di
                          "$/1k items", "p50 ms"], rows), ""]
         pad = [[a, pct_ci(r["acc10_unpadded_gold"]), str(r["acc10_unpadded_gold"]["n"]),
                 pct_ci(r["acc10_padded_gold"]), str(r["acc10_padded_gold"]["n"])] for a, r in arms.items()]
-        dup = [[a, *[pct_ci(r.get(f"no_near_dup_{t}", {}).get("acc10")) for t in DUP_THRESHOLDS]]
-               for a, r in arms.items()]
+        def dup_cell(r: dict, t: str) -> str:
+            d = r.get(f"no_near_dup_{t}", {}).get("acc10")
+            return f"{pct_ci(d)}, n={d['n']}" if d else "-"
+
+        dup = [[a, *[dup_cell(r, t) for t in DUP_THRESHOLDS]] for a, r in arms.items()]
         parts += ["### 10-digit accuracy on test items with no near-duplicate in train", "",
                   table(["System", *[f"MinHash < {t}" for t in DUP_THRESHOLDS]], dup), "",
-                  ("Intervals treat rulings as independent; product families make them somewhat too "
+                  ("A column equal to the full test set means no test item had a near-duplicate at that "
+                   "threshold. Intervals treat rulings as independent; product families make them somewhat too "
                    "narrow. Paired p-values are not corrected for multiple comparisons."), ""]
         parts += ["### 10-digit accuracy by label type", "",
                   table(["System", "Unpadded gold", "n", "8-digit gold padded with 00", "n"], pad), ""]
@@ -277,12 +281,12 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: di
                     f"{pct(h['achieved_accuracy'])} [{pct(h['achieved_lo'])}, {pct(h['achieved_hi'])}]")
                 rows.append([a, str(h["level"]), pct(h["promised_accuracy"]), ach,
                              pct(h["auto_fraction"]), str(h["n_auto"]),
-                             "yes" if h["error_ci_below_alpha"] else "no"])
+                             "n/a" if not h["n_auto"] else ("yes" if h["error_ci_below_alpha"] else "no")])
         parts += ["### Hand-off: accuracy of auto-filed items", "",
                   (f"Gate calibrated on cal_gate, checked on test. The accuracy target is a target, {WORDING}. "
                   "Achieved accuracy has a two-sided 95% Clopper-Pearson interval."), "",
                   table(["System", "Level", "Target (1 - alpha)", "Achieved [95% CI]", "Auto-filed", "n auto",
-                         "Error below alpha (two-sided 95% CP upper end)"], rows), ""]
+                         "Error below alpha (one-sided 97.5% CP bound)"], rows), ""]
         rows = []
         for a, hr in hand.items():
             for h in (h for h in hr if h["mode"] == "hierarchical"):
@@ -295,7 +299,9 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: di
         parts += ["### Hierarchical hand-off: back off 10 > 8 > 6 > 4 digits", "",
                   ("Each item is auto-filed at the deepest level whose gate passes; otherwise it goes to a "
                    "broker. Each level's gate is calibrated on cal_gate items that deeper levels did not file. "
-                   "An item filed at L digits counts as correct when its L-digit prefix is right."), "",
+                   "An item filed at L digits counts as correct when its L-digit prefix is right, so the blended accuracy mixes "
+                   "granularities. Each level is tested at delta = 0.05 on its own: all four hold together with "
+                   "probability at least 0.80 (no correction)."), "",
                   table(["System", "Target", "Achieved [95% CI]", "Auto-filed", "Auto-filed by level",
                          "Accuracy by level", "Deferred"], rows), ""]
     if cost:
@@ -316,7 +322,9 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: di
                      f"{usd(s['diff_vs_defer_all'])} [{usd(s['diff_lo'])}, {usd(s['diff_hi'])}]",
                      "yes" if s["auto_filing_saves"] else "no"] for s in c["sensitivity"]]
             parts += [(f"Sensitivity ({a}): cost-optimal 10-digit threshold for each cost pair, picked on "
-                       "cal_gate, costed on test. A saving counts only when its 95% bootstrap CI is below zero."), "",
+                       "cal_gate, costed on test. A saving counts only when its 95% bootstrap CI is below zero. The 9 cost "
+                       "pairs are not corrected for multiple comparisons, and the bootstrap resamples test items "
+                       "only, holding the cal_gate threshold fixed."), "",
                       table(["Cost of a wrong code", "Cost of a review", "Auto-filed", "Expected cost / 1k",
                              "Defer everything / 1k", "Difference [95% CI]", "Saves (CI below 0)"], rows), ""]
     if pair:

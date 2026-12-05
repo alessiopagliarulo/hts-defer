@@ -29,6 +29,27 @@ probabilities with a temperature tuned on `cal_temp`.
 - Instance: g6.xlarge (1x L4, 4 vCPU, 16 GB RAM), spot is fine: everything below resumes.
 - Copy `data/exp/` (from `scripts/build_experiment.py`, never committed) into the repo checkout.
 
+### Launching it (AWS CLI, us-east-1)
+
+The account must be on the Paid plan (Free-plan accounts reject GPU types). Run from the repo root:
+
+    IP=$(curl -s https://checkip.amazonaws.com)
+    AMI=$(aws ec2 describe-images --owners amazon --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text \
+      --filters "Name=name,Values=Deep Learning Base OSS Nvidia Driver GPU AMI (Ubuntu 22.04)*" "Name=state,Values=available")
+    aws ec2 create-key-pair --key-name hts-defer --key-type ed25519 --query KeyMaterial --output text > ~/.ssh/hts-defer.pem
+    chmod 600 ~/.ssh/hts-defer.pem
+    SG=$(aws ec2 create-security-group --group-name hts-defer --description "hts-defer ssh" --query GroupId --output text)
+    aws ec2 authorize-security-group-ingress --group-id "$SG" --protocol tcp --port 22 --cidr "$IP/32"
+    aws ec2 run-instances --image-id "$AMI" --instance-type g6.xlarge --key-name hts-defer --security-group-ids "$SG" \
+      --instance-initiated-shutdown-behavior terminate \
+      --instance-market-options '{"MarketType":"spot","SpotOptions":{"SpotInstanceType":"one-time"}}' \
+      --block-device-mappings '[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":120,"VolumeType":"gp3"}}]' \
+      --tag-specifications 'ResourceType=instance,Tags=[{Key=project,Value=hts-defer}]'
+
+On the box, first `sudo shutdown -h +240` (the instance then terminates itself after 4 hours). Copy the repo and
+`data/exp/` with `rsync`, run sections 2 and 3, copy `results/raw/` and `out/*/train_config.json` back, then
+`aws ec2 terminate-instances`, `aws ec2 delete-key-pair --key-name hts-defer` and `aws ec2 delete-security-group`.
+
 ## 2. Setup (once)
 
     bash scripts/gpu/setup.sh

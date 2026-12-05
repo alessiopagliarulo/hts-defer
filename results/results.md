@@ -9,9 +9,9 @@
 
 | System | MinHash < 0.5 | MinHash < 0.6 | MinHash < 0.8 |
 |---|---|---|---|
-| bm25-vote | 16.0% [12.8%, 19.5%] | 16.0% [12.5%, 19.8%] | 16.0% [12.5%, 19.8%] |
+| bm25-vote | 16.0% [12.8%, 19.5%], n=399 | 16.0% [12.5%, 19.8%], n=400 | 16.0% [12.5%, 19.8%], n=400 |
 
-Intervals treat rulings as independent; product families make them somewhat too narrow. Paired p-values are not corrected for multiple comparisons.
+A column equal to the full test set means no test item had a near-duplicate at that threshold. Intervals treat rulings as independent; product families make them somewhat too narrow. Paired p-values are not corrected for multiple comparisons.
 
 ### 10-digit accuracy by label type
 
@@ -23,18 +23,18 @@ Intervals treat rulings as independent; product families make them somewhat too 
 
 Gate calibrated on cal_gate, checked on test. The accuracy target is a target, empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
 
-| System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error below alpha (two-sided 95% CP upper end) |
+| System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error below alpha (one-sided 97.5% CP bound) |
 |---|---|---|---|---|---|---|
-| bm25-vote | 10 | 90.0% | - | 0.0% | 0 | no |
-| bm25-vote | 10 | 95.0% | - | 0.0% | 0 | no |
-| bm25-vote | 10 | 99.0% | - | 0.0% | 0 | no |
-| bm25-vote | 6 | 90.0% | - | 0.0% | 0 | no |
-| bm25-vote | 6 | 95.0% | - | 0.0% | 0 | no |
-| bm25-vote | 6 | 99.0% | - | 0.0% | 0 | no |
+| bm25-vote | 10 | 90.0% | - | 0.0% | 0 | n/a |
+| bm25-vote | 10 | 95.0% | - | 0.0% | 0 | n/a |
+| bm25-vote | 10 | 99.0% | - | 0.0% | 0 | n/a |
+| bm25-vote | 6 | 90.0% | - | 0.0% | 0 | n/a |
+| bm25-vote | 6 | 95.0% | - | 0.0% | 0 | n/a |
+| bm25-vote | 6 | 99.0% | - | 0.0% | 0 | n/a |
 
 ### Hierarchical hand-off: back off 10 > 8 > 6 > 4 digits
 
-Each item is auto-filed at the deepest level whose gate passes; otherwise it goes to a broker. Each level's gate is calibrated on cal_gate items that deeper levels did not file. An item filed at L digits counts as correct when its L-digit prefix is right.
+Each item is auto-filed at the deepest level whose gate passes; otherwise it goes to a broker. Each level's gate is calibrated on cal_gate items that deeper levels did not file. An item filed at L digits counts as correct when its L-digit prefix is right, so the blended accuracy mixes granularities. Each level is tested at delta = 0.05 on its own: all four hold together with probability at least 0.80 (no correction).
 
 | System | Target | Achieved [95% CI] | Auto-filed | Auto-filed by level | Accuracy by level | Deferred |
 |---|---|---|---|---|---|---|
@@ -57,7 +57,7 @@ A wrong auto-filed code costs $500 (assumption, not a sourced figure); a broker 
 | hierarchical 10>8>6>4, target 99.0% | 0.0 | 1000.0 | $15,000 |
 | cost-optimal 10-digit threshold (picked on cal_gate) | 0.0 | 1000.0 | $15,000 |
 
-Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test. A saving counts only when its 95% bootstrap CI is below zero.
+Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test. A saving counts only when its 95% bootstrap CI is below zero. The 9 cost pairs are not corrected for multiple comparisons, and the bootstrap resamples test items only, holding the cal_gate threshold fixed.
 
 | Cost of a wrong code | Cost of a review | Auto-filed | Expected cost / 1k | Defer everything / 1k | Difference [95% CI] | Saves (CI below 0) |
 |---|---|---|---|---|---|---|
