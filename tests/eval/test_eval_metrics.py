@@ -2,11 +2,9 @@ import numpy as np
 import pytest
 
 from hts_defer.eval.metrics import (
-    accuracy_by_level,
     bootstrap_ci,
     correct_vector,
     paired_bootstrap_ci,
-    topk_accuracy,
 )
 
 GOLD = ["8518220000", "8518220000", "6109100012"]
@@ -15,18 +13,6 @@ RANKED = [
     ["8518210000", "8518220000"],  # top-1 right to 6 digits only; top-2 exact
     ["6110100000"],  # chapter right only
 ]
-
-
-def test_accuracy_by_level():
-    acc = accuracy_by_level(GOLD, RANKED)
-    assert acc[2] == 1.0 and acc[4] == pytest.approx(2 / 3)
-    assert acc[6] == pytest.approx(1 / 3)  # 851821 != 851822, so item 2 fails at 6
-    assert acc[10] == pytest.approx(1 / 3)
-
-
-def test_topk():
-    assert topk_accuracy(GOLD, RANKED, 1) == pytest.approx(1 / 3)
-    assert topk_accuracy(GOLD, RANKED, 2) == pytest.approx(2 / 3)
 
 
 def test_ci_contains_truth_in_simulation():

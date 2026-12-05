@@ -1,4 +1,4 @@
-"""Accuracy at each HTS level, top-k, and seeded numpy bootstrap CIs.
+"""Per-item correctness at an HTS level and seeded numpy bootstrap CIs.
 
 `ranked` is one list of 10-digit codes per item, best first.
 """
@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from hts_defer.schema import LEVELS, prefix
+from hts_defer.schema import prefix
 
 
 def correct_vector(gold: list[str], ranked: list[list[str]], level: int = 10, k: int = 1) -> np.ndarray:
@@ -15,14 +15,6 @@ def correct_vector(gold: list[str], ranked: list[list[str]], level: int = 10, k:
         [prefix(g, level) in {prefix(c, level) for c in cands[:k]} for g, cands in zip(gold, ranked, strict=True)],
         dtype=bool,
     )
-
-
-def accuracy_by_level(gold: list[str], ranked: list[list[str]]) -> dict[int, float]:
-    return {lv: float(correct_vector(gold, ranked, lv).mean()) for lv in LEVELS}
-
-
-def topk_accuracy(gold: list[str], ranked: list[list[str]], k: int, level: int = 10) -> float:
-    return float(correct_vector(gold, ranked, level, k).mean())
 
 
 def _boot_means(values: np.ndarray, n_boot: int, seed: int) -> np.ndarray:

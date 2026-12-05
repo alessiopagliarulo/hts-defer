@@ -5,38 +5,15 @@ import pytest
 from handoff_sim import draw, make
 
 from hts_defer.handoff import (
-    HierarchicalConformal,
     RiskControlledGate,
     cost_curve,
     cost_sensitivity,
     cp_upper,
-    empirical_coverage,
 )
 from hts_defer.handoff.risk_control import _binom_cdf
-from hts_defer.schema import LEVELS, Candidate, Prediction
+from hts_defer.schema import Candidate, Prediction
 
 TRIALS = 200
-
-
-def test_conformal_coverage_every_level():
-    alpha, rng = 0.1, np.random.default_rng(1)
-    cov = {L: [] for L in LEVELS}
-    for _ in range(TRIALS):
-        preds, truths = make(rng, 400)
-        cal, test = (preds[:200], truths[:200]), (preds[200:], truths[200:])
-        cf = HierarchicalConformal(alpha).calibrate(*cal)
-        for L in LEVELS:
-            cov[L].append(empirical_coverage(cf, *test, L))
-    for L in LEVELS:
-        assert np.mean(cov[L]) >= 1 - alpha - 0.01, (L, np.mean(cov[L]))
-
-
-def test_conformal_tiny_calibration_returns_everything():
-    rng = np.random.default_rng(2)
-    preds, truths = make(rng, 5)
-    cf = HierarchicalConformal(0.05).calibrate(preds, truths)  # needs n >= 19 for alpha = .05
-    assert cf.q[10] == math.inf
-    assert len(cf.predict_set(preds[0], 10)) == 4
 
 
 def test_cp_upper_matches_known_values():

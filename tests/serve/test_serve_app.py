@@ -31,7 +31,9 @@ def test_classify_happy_path(client):
 
 def test_cited_rulings_present(client):
     d = client.post("/classify", json={"description": "ceramic coffee mug"}).json()
-    assert d["cited_rulings"]
+    top = [h.ruling.ruling_id for h in StubRetriever().search("ceramic coffee mug", k=3)]
+    assert top[0] == "NY-STUB-5"
+    assert [c["id"] for c in d["cited_rulings"]] == top
     assert all(c["id"] and c["description"] for c in d["cited_rulings"])
 
 

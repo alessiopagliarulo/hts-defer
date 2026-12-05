@@ -1,8 +1,5 @@
-"""Per-system result dicts, a markdown table, and results/*.json."""
+"""Per-system result dicts."""
 from __future__ import annotations
-
-import json
-from pathlib import Path
 
 import numpy as np
 
@@ -30,27 +27,3 @@ def summarize(
         "latency_p95_ms": float(np.percentile(lat, 95)),
     }
 
-
-def markdown_table(results: list[dict]) -> str:
-    head = ["System", "n", *[f"Acc@{lv}" for lv in LEVELS], "$/1k items", "p50 ms", "p95 ms"]
-    rows = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
-    for r in results:
-        accs = [
-            f"{a['acc']:.1%} [{a['lo']:.1%}, {a['hi']:.1%}]"
-            for a in (r["accuracy"][str(lv)] for lv in LEVELS)
-        ]
-        cells = [r["name"], str(r["n"]), *accs, f"{r['cost_per_1k_usd']:.2f}",
-                 f"{r['latency_p50_ms']:.0f}", f"{r['latency_p95_ms']:.0f}"]
-        rows.append("| " + " | ".join(cells) + " |")
-    return "\n".join(rows)
-
-
-def write_results(results: list[dict], out_dir: str | Path = "results") -> str:
-    """Write one <name>.json per system plus results.md; return the markdown table."""
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    for r in results:
-        (out / f"{r['name']}.json").write_text(json.dumps(r, indent=2))
-    table = markdown_table(results)
-    (out / "results.md").write_text(table + "\n")
-    return table

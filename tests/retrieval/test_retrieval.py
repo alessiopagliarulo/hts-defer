@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from hts_defer.retrieval import BM25Retriever, DenseRetriever, HybridRetriever, recall_at_k
+from hts_defer.retrieval import BM25Retriever, DenseRetriever, HybridRetriever
 from hts_defer.schema import Hit
 from retrieval.fixtures import RULINGS, fake_embed
 
@@ -56,10 +56,3 @@ def test_hybrid_real_parts_and_rerank():
     )
     assert [h.ruling.ruling_id for h in reranked.search("q")] == ["N002", "N001"]
 
-
-def test_recall_at_k_toy():
-    r = stub(["N000", "N004"])  # codes 8518300000, 6109100012
-    qs = [("a", "8518300099"), ("b", "6109100012"), ("c", "9999999999")]
-    assert recall_at_k(r, qs, k=2, level=6) == pytest.approx(2 / 3)
-    assert recall_at_k(r, qs, k=1, level=6) == pytest.approx(1 / 3)
-    assert recall_at_k(r, qs, k=2, level=10) == pytest.approx(1 / 3)
