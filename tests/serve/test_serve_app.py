@@ -104,3 +104,14 @@ def test_percentile():
     assert (pct(xs, 50), pct(xs, 95), pct(xs, 99), pct(xs, 100)) == (50, 95, 99, 100)
     assert pct([3.0], 99) == 3.0 and pct([], 50) == 0.0
     assert pct([5, 1, 3], 50) == 3  # unsorted input
+
+
+def test_oversized_body_rejected_before_parsing(client):
+    r = client.post("/classify", content=b"x" * 20_000, headers={"content-type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_body_without_length_rejected(client):
+    r = client.post("/classify", content=iter([b'{"description": "speaker"}']),
+                    headers={"content-type": "application/json"})
+    assert r.status_code == 411

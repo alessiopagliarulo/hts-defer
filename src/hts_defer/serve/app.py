@@ -5,7 +5,7 @@ import logging
 import time
 from collections.abc import Callable
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -14,6 +14,7 @@ from hts_defer.schema import Candidate, Prediction
 from hts_defer.serve.page import PAGE
 
 log = logging.getLogger("hts_defer.serve")
+MAX_BODY_BYTES = 16_384  # a 2,000-character description fits many times over
 
 
 class ClassifyRequest(BaseModel):
@@ -49,6 +50,16 @@ def create_app(
     async def _unhandled(request, exc):  # never leak a stack trace to the client
         log.exception("unhandled error")
         return JSONResponse({"detail": "internal error"}, status_code=500)
+
+    @app.middleware("http")
+    async def _limit_body(request: Request, call_next):  # reject big bodies before they are read
+        if request.method == "POST":
+            length = request.headers.get("content-length")
+            if length is None:
+                return JSONResponse({"detail": "Content-Length required"}, status_code=411)
+            if not length.isdigit() or int(length) > MAX_BODY_BYTES:
+                return JSONResponse({"detail": "request body too large"}, status_code=413)
+        return await call_next(request)
 
     @app.get("/health")
     def health() -> dict:

@@ -103,7 +103,7 @@ The temperature comes from `cal_temp` and `TAU` from the gate calibrated on `cal
 report). Build and run on the GPU box (NVIDIA Container Toolkit; the DLAMI has it):
 
     docker build -f Dockerfile.gpu -t hts-defer-gpu .
-    docker run --rm --gpus all -p 8000:8000 \
+    docker run --rm --gpus all -p 127.0.0.1:8000:8000 \
       -v "$PWD/data/exp:/app/data/exp:ro" -v "$PWD/out:/app/out:ro" -v "$HOME/.cache/huggingface:/hf" \
       -e MODEL_DIR=/app/out/lora-rag -e TEMPERATURE=<T> -e TAU=<tau> -e LEVEL=10 -e BEAM_WIDTH=10 \
       hts-defer-gpu
