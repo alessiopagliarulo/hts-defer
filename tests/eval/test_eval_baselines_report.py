@@ -1,10 +1,9 @@
-import json
 from types import SimpleNamespace
 
 import pytest
 
 from hts_defer.eval.baselines import BudgetExceeded, ClaudeClassifier, Prices, SpendCap
-from hts_defer.eval.report import summarize, write_results
+from hts_defer.eval.report import summarize
 from hts_defer.schema import Hit, Ruling
 
 PRICES = Prices(input_per_mtok=1.0, output_per_mtok=5.0)  # test numbers, not real prices
@@ -73,13 +72,9 @@ def test_spend_cap_requires_value():
         SpendCap()
 
 
-def test_report_summary_and_files(tmp_path):
+def test_report_summary():
     c = clf(GOOD)
     gold = ["8518220000", "8518210000"]
     res = summarize("claude", gold, [c.predict("d", []) for _ in gold], n_boot=100)
     assert res["accuracy"]["10"]["acc"] == 0.5 and res["accuracy"]["2"]["acc"] == 1.0
     assert res["cost_per_1k_usd"] == pytest.approx(1.5)  # $0.0015 per item
-    table = write_results([res], tmp_path / "results")
-    assert table.startswith("| System") and "claude" in table
-    assert json.loads((tmp_path / "results" / "claude.json").read_text())["n"] == 2
-    assert (tmp_path / "results" / "results.md").exists()

@@ -27,10 +27,18 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from hts_defer.handoff.conformal import level_probs
 from hts_defer.schema import Prediction, prefix
 
 DEFAULT_GRID = tuple(np.round(np.arange(0.95, 0.299, -0.01), 4))
+
+
+def level_probs(pred: Prediction, level: int) -> dict[str, float]:
+    """Candidate probabilities summed by `level`-digit prefix."""
+    out: dict[str, float] = {}
+    for c in pred.candidates:
+        p = prefix(c.hts10, level)
+        out[p] = out.get(p, 0.0) + c.prob
+    return out
 
 
 def _binom_cdf(k: int, n: int, p: float) -> float:

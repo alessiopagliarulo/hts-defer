@@ -1,21 +1,9 @@
-"""Train/val/test splits. Time split puts the newest rulings in test."""
+"""Train/test time split: the newest rulings go in test."""
 from __future__ import annotations
 
-import random
 from datetime import date
 
 from hts_defer.schema import Ruling
-
-
-def random_split(
-    rulings: list[Ruling], n_val: int, n_test: int, seed: int = 0
-) -> tuple[list[Ruling], list[Ruling], list[Ruling]]:
-    """Return (train, val, test) after a seeded shuffle."""
-    if n_val < 0 or n_test < 0 or n_val + n_test >= len(rulings):
-        raise ValueError("n_val + n_test must leave a non-empty train set")
-    items = list(rulings)
-    random.Random(seed).shuffle(items)
-    return items[n_val + n_test :], items[:n_val], items[n_val : n_val + n_test]
 
 
 def time_split(
