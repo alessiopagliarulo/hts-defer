@@ -186,11 +186,13 @@ Thresholds are picked on `cal_gate` and costed on test; the cheapest option is m
 
 ```
 uv run python scripts/fetch_data.py       # 1. download sources
-uv run python scripts/build_experiment.py # 2. time split, near-duplicate removal, fixed subsets, retrieval
-uv run python scripts/run_bm25.py         # 3. retrieval-vote baseline
-uv run python scripts/run_claude.py       # 4. Claude with retrieved rulings (needs ANTHROPIC_API_KEY; never run here)
-bash scripts/gpu/run_all.sh               # 5. LoRA training and inference (GPU; not run yet, see docs/TRAINING.md)
-uv run python scripts/make_report.py      # 6. tables, results/*.json and the block above
+uv run python scripts/audit_data.py       # 2. parse into data/processed/ and write docs/DATA.md
+uv run python scripts/build_experiment.py --data data/processed/rulings_mirror2.jsonl \
+    --raw-dir data/raw --out-dir data/exp --results-dir results   # 3. time split, near-dup removal, subsets, retrieval
+uv run python scripts/run_bm25.py         # 4. retrieval-vote baseline
+uv run python scripts/run_claude.py       # 5. Claude with retrieved rulings (needs ANTHROPIC_API_KEY; never run here)
+bash scripts/gpu/run_all.sh               # 6. LoRA training and inference (GPU; not run yet, see docs/TRAINING.md)
+uv run python scripts/make_report.py      # 7. tables, results/*.json and the block above
 ```
 
 Training details are in `docs/TRAINING.md`, and `docs/RESULTS_CHECKLIST.md` lists what each reported number must satisfy.
