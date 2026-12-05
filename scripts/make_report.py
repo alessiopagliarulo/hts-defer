@@ -71,6 +71,14 @@ def fit_temperature(raws: list[RawPred]) -> float:
     return float(T_GRID[int(np.argmin(nll))])
 
 
+def acc_cp(ok: np.ndarray) -> dict:
+    """Accuracy with an exact Clopper-Pearson interval: honest for small cells and 0/n or n/n."""
+    if len(ok) == 0:
+        return {"n": 0, "acc": None, "lo": None, "hi": None, "method": "clopper-pearson"}
+    lo, hi = clopper_pearson(int(ok.sum()), len(ok))
+    return {"n": len(ok), "acc": float(ok.mean()), "lo": lo, "hi": hi, "method": "clopper-pearson"}
+
+
 def acc_ci(ok: np.ndarray) -> dict:
     if len(ok) == 0:
         return {"n": 0, "acc": None, "lo": None, "hi": None}
@@ -110,7 +118,7 @@ def arm_result(arm: str, test: list[RawPred], temp: float, dedupe: dict, validit
         }
     if validity:
         res["by_gold_validity"] = {
-            cat: {"label": v["label"], **{f"acc{lv}": acc_ci(correct_vector(gold, ranked, lv)[np.isin(
+            cat: {"label": v["label"], **{f"acc{lv}": acc_cp(correct_vector(gold, ranked, lv)[np.isin(
                 ids, v["ruling_ids"])]) for lv in (10, 8)}} for cat, v in validity["categories"].items()}
     res["atlas_reference"] = ATLAS
     return res
@@ -284,7 +292,8 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: di
             parts += ["### Accuracy by whether the gold code is in the current schedule", "",
                       ("Gold codes are checked against the current USITC schedule (scripts/gold_validity.py). "
                        "A retired gold code can still be the right answer for its ruling date: the code may have been "
-                       "renumbered after the ruling, so a miss here may be label drift rather than a model error."),
+                       "renumbered after the ruling, so a miss here may be label drift rather than a model error. "
+                       "Intervals are exact two-sided 95% Clopper-Pearson, since several cells are small or 0/n."),
                       "", table(["System", "Gold code", "n", "Acc@10", "Acc@8"], val), ""]
     if hand:
         rows = []
