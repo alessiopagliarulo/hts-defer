@@ -5,12 +5,10 @@ uv run python scripts/run_bm25.py --data data/processed/rulings_mirror2.jsonl
 from __future__ import annotations
 
 import argparse
-import json
-import re
 import time
 from pathlib import Path
 
-from hts_defer.data.loaders import CODE_RE
+from hts_defer.data.loaders import padded_ids
 from hts_defer.eval.experiment import (
     DATA,
     RAW_DIR,
@@ -26,17 +24,6 @@ from hts_defer.retrieval.bm25 import BM25Retriever
 ARM = "bm25-vote"
 
 
-def padded_ids(data: Path) -> set[str]:
-    """Ruling ids whose source code had 8 digits (same rule as loaders._first_code). Processed files lose this."""
-    src = data.parent.parent / "raw" / "mirror2" / "cross_rulings.json"
-    out = set()
-    for rec in json.loads(src.read_text(encoding="utf-8")):
-        m = CODE_RE.findall(rec.get("hts_code", "") or "")
-        if m and len(re.sub(r"\D", "", m[0])) == 8:
-            out.add(rec["ruling_id"].strip())
-    return out
-
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=str(DATA))
@@ -46,7 +33,7 @@ def main() -> None:
 
     proto = load_protocol(Path(a.data))
     subsets = fixed_subsets(proto)
-    padded = padded_ids(Path(a.data))
+    padded = padded_ids(Path(a.data).parent.parent / "raw")
     retr = BM25Retriever(proto.train)
     hits = {}
     for split, items in subsets.items():
