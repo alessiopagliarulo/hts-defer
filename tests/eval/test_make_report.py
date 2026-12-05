@@ -64,7 +64,7 @@ def no_nan(txt: str):
 
 def test_end_to_end(tmp_path, capsys):
     res, readme = run(tmp_path)
-    for f in ("bm25-vote", "lora-rag", "lora-norag", "handoff", "paired"):
+    for f in ("bm25-vote", "lora-rag", "lora-norag", "handoff", "paired", "cost"):
         no_nan((res / f"{f}.json").read_text())
     assert not (res / "claude-rag.json").exists()  # missing arm is skipped
     lora = json.loads((res / "lora-rag.json").read_text())
@@ -73,12 +73,22 @@ def test_end_to_end(tmp_path, capsys):
     assert lora["recall_ceiling"]["10"] >= lora["accuracy"]["10"]["acc"]
     assert lora["no_near_dup_0.5"]["acc10"]["n"] == 78 and lora["no_near_dup_0.6"]["acc10"]["n"] == 79
     hand = json.loads((res / "handoff.json").read_text())
-    assert len(hand["lora-rag"]) == 6 and hand["lora-rag"][0]["wording"].startswith("empirically checked")
+    assert len(hand["lora-rag"]) == 9 and hand["lora-rag"][0]["wording"].startswith("empirically checked")
+    hier = [h for h in hand["lora-rag"] if h["mode"] == "hierarchical"]
+    assert [h["alpha"] for h in hier] == [0.1, 0.05, 0.01] and set(hier[0]["per_level"]) == {"10", "8", "6", "4"}
+    assert sum(d["n_auto"] for d in hier[0]["per_level"].values()) == hier[0]["n_auto"]
+    cost = no_nan((res / "cost.json").read_text())["lora-rag"]
+    assert sum(o["cheapest"] for o in cost["options"]) == 1
+    assert cost["options"][0]["option"] == "defer everything" and cost["options"][0]["deferred"] == 1000
+    cheapest = next(o for o in cost["options"] if o["cheapest"])
+    assert cheapest["cost"] == min(o["cost"] for o in cost["options"])
+    assert len(cost["sensitivity"]) == 9 and cost["cost_wrong"]["sources"] is not None
     paired = json.loads((res / "paired.json").read_text())
     assert paired[0]["a"] == "lora-rag" and paired[0]["b"] == "lora-norag" and "mcnemar" in paired[0]["10"]
     text = readme.read_text()
     assert text.startswith("# Title\n\nintro\n\n<!-- results:start -->")
     assert text.endswith("<!-- results:end -->\n\nfooter\n") and "\nold\n" not in text
+    assert "Hierarchical hand-off" in text
     assert "ATLAS (published, random split, not comparable)" in text and "lora gpu" in text
     assert (res / "results.md").read_text() in text
     print(text)

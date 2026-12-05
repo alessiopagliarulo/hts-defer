@@ -18,6 +18,8 @@ from hts_defer.eval.experiment import ARMS, ATLAS, RawPred, read_models, to_pred
 from hts_defer.eval.metrics import bootstrap_ci, correct_vector, paired_bootstrap_ci
 from hts_defer.eval.report import summarize
 from hts_defer.eval.stats import clopper_pearson, mcnemar_exact
+from hts_defer.handoff.cost import COST_BROKER, COST_WRONG, cost_curve, cost_sensitivity
+from hts_defer.handoff.hierarchy import BACKOFF_LEVELS, HierarchicalGate
 from hts_defer.handoff.risk_control import RiskControlledGate, confidence_and_correct
 from hts_defer.schema import LEVELS
 
@@ -122,7 +124,7 @@ def handoff_rows(cal: list[RawPred], test: list[RawPred], temp: float) -> list[d
             n_auto, k_err = int(auto.sum()), int((auto & ~correct).sum())
             lo, hi = clopper_pearson(k_err, n_auto) if n_auto else (None, None)
             rows.append({
-                "level": level, "alpha": alpha, "promised_accuracy": 1 - alpha, "tau": gate.tau,
+                "mode": "single", "level": level, "alpha": alpha, "promised_accuracy": 1 - alpha, "tau": gate.tau,
                 "calibration_ucb": gate.ucb, "n_auto": n_auto,
                 "auto_fraction": n_auto / len(test_p),
                 "achieved_accuracy": 1 - k_err / n_auto if n_auto else None,
@@ -130,7 +132,74 @@ def handoff_rows(cal: list[RawPred], test: list[RawPred], temp: float) -> list[d
                 "error_ci_below_alpha": bool(n_auto and hi < alpha),
                 "wording": WORDING,
             })
+    for alpha in ALPHAS:
+        rows.append(hierarchical_row(cal_p, cal_gold, test_p, gold, alpha))
     return rows
+
+
+def hierarchical_row(cal_p, cal_gold, test_p, gold, alpha: float) -> dict:
+    """Back-off 10 > 8 > 6 > 4: auto-file at the deepest level whose gate passes, else defer."""
+    gate = HierarchicalGate(alpha, DELTA, BACKOFF_LEVELS).calibrate(cal_p, cal_gold)
+    level, correct = gate.assign(test_p, gold)
+    n = len(test_p)
+
+    def achieved(mask: np.ndarray) -> dict:
+        n_auto, k_err = int(mask.sum()), int((mask & ~correct).sum())
+        lo, hi = clopper_pearson(k_err, n_auto) if n_auto else (None, None)
+        return {"n_auto": n_auto, "auto_fraction": n_auto / n if n else None,
+                "achieved_accuracy": 1 - k_err / n_auto if n_auto else None,
+                "achieved_lo": 1 - hi if n_auto else None, "achieved_hi": 1 - lo if n_auto else None,
+                "error_ci_below_alpha": bool(n_auto and hi < alpha)}
+
+    per_level = {str(lv): {"tau": gate.tau[lv], "calibration_ucb": gate.ucb[lv], "n_cal": gate.n_cal[lv],
+                           **achieved(level == lv)} for lv in gate.levels}
+    return {"mode": "hierarchical", "level": ">".join(map(str, gate.levels)), "alpha": alpha,
+            "promised_accuracy": 1 - alpha, **achieved(level > 0), "per_level": per_level,
+            "deferred_fraction": float((level == 0).mean()) if n else None,
+            "accuracy_meaning": "an item filed at level L counts as correct if its L-digit prefix is right",
+            "wording": WORDING}
+
+
+def cost_report(cal: list[RawPred], test: list[RawPred], temp: float) -> dict:
+    """Expected cost per 1,000 test items for each hand-off option; the cheapest is marked.
+
+    A wrong 10-digit auto-filing costs COST_WRONG, a deferred item costs COST_BROKER (one broker
+    review). An item the hierarchical gate files at fewer than 10 digits still needs a broker to
+    finish the code, so it is charged COST_BROKER (the broker time it saves is not credited).
+    Thresholds are chosen on cal_gate; costs are measured on test.
+    """
+    cal_p, test_p = [to_prediction(r, temp) for r in cal], [to_prediction(r, temp) for r in test]
+    cal_gold, gold = [r.gold for r in cal], [r.gold for r in test]
+    cw, cb, n = COST_WRONG["value"], COST_BROKER["value"], len(test_p)
+
+    def at_tau(tau: float, cw: float = cw, cb: float = cb) -> dict:
+        return cost_curve(test_p, gold, cw, cb, level=10, taus=[tau])[1]
+
+    opts = [{"option": "defer everything", **at_tau(math.inf)}]
+    for alpha in ALPHAS:
+        gate = RiskControlledGate(alpha, DELTA, 10).calibrate(cal_p, cal_gold)
+        opts.append({"option": f"10-digit gate, target {pct(1 - alpha)}", "alpha": alpha, **at_tau(gate.tau)})
+    for alpha in ALPHAS:
+        level, correct = HierarchicalGate(alpha, DELTA, BACKOFF_LEVELS).calibrate(cal_p, cal_gold).assign(
+            test_p, gold)
+        wrong = 1000 * float(((level == 10) & ~correct).sum()) / n
+        broker = 1000 * float(((level != 10)).sum()) / n
+        opts.append({"option": f"hierarchical 10>8>6>4, target {pct(1 - alpha)}", "alpha": alpha,
+                     "tau": None, "wrong_filed": wrong, "deferred": broker, "cost": wrong * cw + broker * cb})
+    best_tau = cost_curve(cal_p, cal_gold, cw, cb, level=10)[1]["tau"]
+    opts.append({"option": "cost-optimal 10-digit threshold (picked on cal_gate)", **at_tau(best_tau)})
+    cheapest = min(range(len(opts)), key=lambda i: opts[i]["cost"])
+    for i, o in enumerate(opts):
+        o["cheapest"] = i == cheapest
+
+    sens = []
+    wrongs, brokers = COST_WRONG["range"], COST_BROKER["range"]
+    for (w, b), pt in cost_sensitivity(cal_p, cal_gold, wrongs, brokers, level=10).items():
+        t = at_tau(pt["tau"], w, b)
+        sens.append({"cost_wrong": w, "cost_broker": b, "tau": pt["tau"], "auto_fraction":
+                     1 - t["deferred"] / 1000, "cost": t["cost"], "defer_all_cost": 1000 * b,
+                     "auto_filing_saves": t["cost"] < 1000 * b})
+    return {"cost_wrong": COST_WRONG, "cost_broker": COST_BROKER, "options": opts, "sensitivity": sens}
 
 
 def paired(a_name: str, b_name: str, a: list[RawPred], b: list[RawPred], temps: dict, strict: bool) -> dict:
@@ -166,7 +235,7 @@ def table(head: list[str], rows: list[list[str]]) -> str:
                       *("| " + " | ".join(r) + " |" for r in rows)])
 
 
-def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict]) -> str:
+def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: dict | None = None) -> str:
     parts = []
     if arms:
         rows = [[a, str(r["n"]), *[pct_ci(r["accuracy"][str(lv)]) for lv in LEVELS],
@@ -190,17 +259,51 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict]) -> str:
     if hand:
         rows = []
         for a, hr in hand.items():
-            for h in hr:
+            for h in (h for h in hr if h["mode"] == "single"):
                 ach = "-" if h["achieved_accuracy"] is None else (
                     f"{pct(h['achieved_accuracy'])} [{pct(h['achieved_lo'])}, {pct(h['achieved_hi'])}]")
                 rows.append([a, str(h["level"]), pct(h["promised_accuracy"]), ach,
                              pct(h["auto_fraction"]), str(h["n_auto"]),
                              "yes" if h["error_ci_below_alpha"] else "no"])
         parts += ["### Hand-off: accuracy of auto-filed items", "",
-                  (f"Gate calibrated on cal_gate, checked on test. Guarantee is {WORDING}. "
+                  (f"Gate calibrated on cal_gate, checked on test. The accuracy target is a target, {WORDING}. "
                   "Achieved accuracy has a two-sided 95% Clopper-Pearson interval."), "",
                   table(["System", "Level", "Target (1 - alpha)", "Achieved [95% CI]", "Auto-filed", "n auto",
                          "Error CI below alpha"], rows), ""]
+        rows = []
+        for a, hr in hand.items():
+            for h in (h for h in hr if h["mode"] == "hierarchical"):
+                share = ", ".join(f"{lv}: {pct(d['auto_fraction'])}" for lv, d in h["per_level"].items())
+                lv_acc = ", ".join(f"{lv}: {pct(d['achieved_accuracy'])}" for lv, d in h["per_level"].items())
+                ach = "-" if h["achieved_accuracy"] is None else (
+                    f"{pct(h['achieved_accuracy'])} [{pct(h['achieved_lo'])}, {pct(h['achieved_hi'])}]")
+                rows.append([a, pct(h["promised_accuracy"]), ach, pct(h["auto_fraction"]), share, lv_acc,
+                             pct(h["deferred_fraction"])])
+        parts += ["### Hierarchical hand-off: back off 10 > 8 > 6 > 4 digits", "",
+                  ("Each item is auto-filed at the deepest level whose gate passes; otherwise it goes to a "
+                   "broker. Each level's gate is calibrated on cal_gate items that deeper levels did not file. "
+                   "An item filed at L digits counts as correct when its L-digit prefix is right."), "",
+                  table(["System", "Target", "Achieved [95% CI]", "Auto-filed", "Auto-filed by level",
+                         "Accuracy by level", "Deferred"], rows), ""]
+    if cost:
+        for a, c in cost.items():
+            w, b = c["cost_wrong"], c["cost_broker"]
+            ties = sum(o["cost"] == min(x["cost"] for x in c["options"]) for o in c["options"]) - 1
+            mark = f" (cheapest, tied with {ties} others)" if ties else " (cheapest)"
+            rows = [[o["option"] + (mark if o["cheapest"] else ""), f"{o['wrong_filed']:.1f}",
+                     f"{o['deferred']:.1f}", f"${o['cost']:,.0f}"] for o in c["options"]]
+            parts += [f"### Cost per 1,000 items: {a}", "",
+                      (f"A wrong auto-filed code costs ${w['value']:,.0f} ({w['basis']}); a broker review costs "
+                       f"${b['value']:,.0f} ({b['basis']}). Sources are under Cost model below. Thresholds are "
+                       "picked on cal_gate, costs are measured on the 400 test items."), "",
+                      table(["Option", "Wrong auto-filed / 1k", "Sent to broker / 1k", "Expected cost / 1k"],
+                            rows), ""]
+            rows = [[f"${s['cost_wrong']:,.0f}", f"${s['cost_broker']:,.0f}", pct(s["auto_fraction"]),
+                     f"${s['cost']:,.0f}", f"${s['defer_all_cost']:,.0f}"] for s in c["sensitivity"]]
+            parts += [(f"Sensitivity ({a}): cost-optimal 10-digit threshold for each cost pair, picked on "
+                       "cal_gate, costed on test."), "",
+                      table(["Cost of a wrong code", "Cost of a review", "Auto-filed", "Expected cost / 1k",
+                             "Defer everything / 1k"], rows), ""]
     if pair:
         rows = [[f"{p['a']} vs {p['b']}", str(lv), str(p["n"]), pct(p[lv]["acc_a"]), pct(p[lv]["acc_b"]),
                  f"{p[lv]['diff'] * 100:+.1f} pts [{p[lv]['diff_lo'] * 100:+.1f}, {p[lv]['diff_hi'] * 100:+.1f}]",
@@ -252,6 +355,13 @@ def main(argv: list[str] | None = None) -> None:
         cal_g = load(a.raw_dir, arm, "cal_gate")
         if cal_g:
             hand[arm] = handoff_rows(cal_g, test, temps[arm])
+    cost = {}
+    for arm in arms:
+        cal_g = load(a.raw_dir, arm, "cal_gate")
+        if cal_g:
+            cost[arm] = cost_report(cal_g, tests[arm], temps[arm])
+    if cost:
+        (out / "cost.json").write_text(json.dumps(clean(cost), indent=2) + "\n")
     if hand:
         (out / "handoff.json").write_text(json.dumps(clean(hand), indent=2) + "\n")
 
@@ -272,7 +382,7 @@ def main(argv: list[str] | None = None) -> None:
         loads.append({"name": "claude-rag (API)", "p50_ms": claude["latency_p50_ms"],
                       "p95_ms": claude["latency_p95_ms"], "usd_per_1k_items": claude["cost_per_1k_usd"]})
 
-    md = render(arms, hand, pair, loads)
+    md = render(arms, hand, pair, loads, cost)
     (out / "results.md").write_text(md)
     if a.readme.exists():
         txt = a.readme.read_text()

@@ -1,6 +1,7 @@
 {
   "bm25-vote": [
     {
+      "mode": "single",
       "level": 10,
       "alpha": 0.1,
       "promised_accuracy": 0.9,
@@ -15,6 +16,7 @@
       "wording": "empirically checked under a time split (no formal bound)"
     },
     {
+      "mode": "single",
       "level": 10,
       "alpha": 0.05,
       "promised_accuracy": 0.95,
@@ -29,6 +31,7 @@
       "wording": "empirically checked under a time split (no formal bound)"
     },
     {
+      "mode": "single",
       "level": 10,
       "alpha": 0.01,
       "promised_accuracy": 0.99,
@@ -43,6 +46,7 @@
       "wording": "empirically checked under a time split (no formal bound)"
     },
     {
+      "mode": "single",
       "level": 6,
       "alpha": 0.1,
       "promised_accuracy": 0.9,
@@ -57,6 +61,7 @@
       "wording": "empirically checked under a time split (no formal bound)"
     },
     {
+      "mode": "single",
       "level": 6,
       "alpha": 0.05,
       "promised_accuracy": 0.95,
@@ -71,6 +76,7 @@
       "wording": "empirically checked under a time split (no formal bound)"
     },
     {
+      "mode": "single",
       "level": 6,
       "alpha": 0.01,
       "promised_accuracy": 0.99,
@@ -82,6 +88,189 @@
       "achieved_lo": null,
       "achieved_hi": null,
       "error_ci_below_alpha": false,
+      "wording": "empirically checked under a time split (no formal bound)"
+    },
+    {
+      "mode": "hierarchical",
+      "level": "10>8>6>4",
+      "alpha": 0.1,
+      "promised_accuracy": 0.9,
+      "n_auto": 0,
+      "auto_fraction": 0.0,
+      "achieved_accuracy": null,
+      "achieved_lo": null,
+      "achieved_hi": null,
+      "error_ci_below_alpha": false,
+      "per_level": {
+        "10": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        },
+        "8": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        },
+        "6": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        },
+        "4": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        }
+      },
+      "deferred_fraction": 1.0,
+      "accuracy_meaning": "an item filed at level L counts as correct if its L-digit prefix is right",
+      "wording": "empirically checked under a time split (no formal bound)"
+    },
+    {
+      "mode": "hierarchical",
+      "level": "10>8>6>4",
+      "alpha": 0.05,
+      "promised_accuracy": 0.95,
+      "n_auto": 0,
+      "auto_fraction": 0.0,
+      "achieved_accuracy": null,
+      "achieved_lo": null,
+      "achieved_hi": null,
+      "error_ci_below_alpha": false,
+      "per_level": {
+        "10": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        },
+        "8": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        },
+        "6": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        },
+        "4": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        }
+      },
+      "deferred_fraction": 1.0,
+      "accuracy_meaning": "an item filed at level L counts as correct if its L-digit prefix is right",
+      "wording": "empirically checked under a time split (no formal bound)"
+    },
+    {
+      "mode": "hierarchical",
+      "level": "10>8>6>4",
+      "alpha": 0.01,
+      "promised_accuracy": 0.99,
+      "n_auto": 0,
+      "auto_fraction": 0.0,
+      "achieved_accuracy": null,
+      "achieved_lo": null,
+      "achieved_hi": null,
+      "error_ci_below_alpha": false,
+      "per_level": {
+        "10": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        },
+        "8": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        },
+        "6": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        },
+        "4": {
+          "tau": null,
+          "calibration_ucb": 1.0,
+          "n_cal": 1500,
+          "n_auto": 0,
+          "auto_fraction": 0.0,
+          "achieved_accuracy": null,
+          "achieved_lo": null,
+          "achieved_hi": null,
+          "error_ci_below_alpha": false
+        }
+      },
+      "deferred_fraction": 1.0,
+      "accuracy_meaning": "an item filed at level L counts as correct if its L-digit prefix is right",
       "wording": "empirically checked under a time split (no formal bound)"
     }
   ]

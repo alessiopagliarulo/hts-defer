@@ -1,0 +1,206 @@
+{
+  "bm25-vote": {
+    "cost_wrong": {
+      "value": 500.0,
+      "range": [
+        100.0,
+        500.0,
+        2500.0
+      ],
+      "basis": "assumption, not a sourced figure",
+      "sources": [
+        {
+          "value": null,
+          "url": "https://www.law.cornell.edu/uscode/text/19/1592",
+          "quote": "19 U.S.C. 1592(c) negligence: up to two times the lawful duties of which the United States is or may be deprived, or 20 percent of the dutiable value if no duty was lost; gross negligence four times / 40 percent; fraud up to the domestic value"
+        },
+        {
+          "value": null,
+          "url": "https://www.cbp.gov/newsroom/stats/trade",
+          "quote": "FY2026: 112,262,124 entry summaries, $333,713,429,999 total duty, taxes and fees collected (about $2,973 per entry summary, our division)"
+        }
+      ]
+    },
+    "cost_broker": {
+      "value": 15.0,
+      "range": [
+        15.0,
+        38.81,
+        75.0
+      ],
+      "basis": "Clearit's published fee per additional HTS classification",
+      "sources": [
+        {
+          "value": 15.0,
+          "url": "https://www.clearit.com/usa/pricing",
+          "quote": "HTS classifications: $15.00 / additional classification"
+        },
+        {
+          "value": 38.81,
+          "url": "https://www.onetonline.org/link/localwages/13-1041.08",
+          "quote": "Customs Brokers median wage $38.81/hr (O*NET, from BLS Compliance Officers data); one hour per product is an assumption"
+        },
+        {
+          "value": 75.0,
+          "url": "https://suaidglobal.com/insights/customs-broker-fees-2026/",
+          "quote": "classification $75-$200 per product (vendor table, no cited source)"
+        }
+      ]
+    },
+    "options": [
+      {
+        "option": "defer everything",
+        "tau": null,
+        "wrong_filed": 0.0,
+        "deferred": 1000.0,
+        "cost": 15000.0,
+        "cheapest": true
+      },
+      {
+        "option": "10-digit gate, target 90.0%",
+        "alpha": 0.1,
+        "tau": null,
+        "wrong_filed": 0.0,
+        "deferred": 1000.0,
+        "cost": 15000.0,
+        "cheapest": false
+      },
+      {
+        "option": "10-digit gate, target 95.0%",
+        "alpha": 0.05,
+        "tau": null,
+        "wrong_filed": 0.0,
+        "deferred": 1000.0,
+        "cost": 15000.0,
+        "cheapest": false
+      },
+      {
+        "option": "10-digit gate, target 99.0%",
+        "alpha": 0.01,
+        "tau": null,
+        "wrong_filed": 0.0,
+        "deferred": 1000.0,
+        "cost": 15000.0,
+        "cheapest": false
+      },
+      {
+        "option": "hierarchical 10>8>6>4, target 90.0%",
+        "alpha": 0.1,
+        "tau": null,
+        "wrong_filed": 0.0,
+        "deferred": 1000.0,
+        "cost": 15000.0,
+        "cheapest": false
+      },
+      {
+        "option": "hierarchical 10>8>6>4, target 95.0%",
+        "alpha": 0.05,
+        "tau": null,
+        "wrong_filed": 0.0,
+        "deferred": 1000.0,
+        "cost": 15000.0,
+        "cheapest": false
+      },
+      {
+        "option": "hierarchical 10>8>6>4, target 99.0%",
+        "alpha": 0.01,
+        "tau": null,
+        "wrong_filed": 0.0,
+        "deferred": 1000.0,
+        "cost": 15000.0,
+        "cheapest": false
+      },
+      {
+        "option": "cost-optimal 10-digit threshold (picked on cal_gate)",
+        "tau": 1.0,
+        "wrong_filed": 0.0,
+        "deferred": 1000.0,
+        "cost": 15000.0,
+        "cheapest": false
+      }
+    ],
+    "sensitivity": [
+      {
+        "cost_wrong": 100.0,
+        "cost_broker": 15.0,
+        "tau": 1.0,
+        "auto_fraction": 0.0,
+        "cost": 15000.0,
+        "defer_all_cost": 15000.0,
+        "auto_filing_saves": false
+      },
+      {
+        "cost_wrong": 100.0,
+        "cost_broker": 38.81,
+        "tau": 1.0,
+        "auto_fraction": 0.0,
+        "cost": 38810.0,
+        "defer_all_cost": 38810.0,
+        "auto_filing_saves": false
+      },
+      {
+        "cost_wrong": 100.0,
+        "cost_broker": 75.0,
+        "tau": 0.47000000000000003,
+        "auto_fraction": 0.1925,
+        "cost": 71562.5,
+        "defer_all_cost": 75000.0,
+        "auto_filing_saves": true
+      },
+      {
+        "cost_wrong": 500.0,
+        "cost_broker": 15.0,
+        "tau": 1.0,
+        "auto_fraction": 0.0,
+        "cost": 15000.0,
+        "defer_all_cost": 15000.0,
+        "auto_filing_saves": false
+      },
+      {
+        "cost_wrong": 500.0,
+        "cost_broker": 38.81,
+        "tau": 1.0,
+        "auto_fraction": 0.0,
+        "cost": 38810.0,
+        "defer_all_cost": 38810.0,
+        "auto_filing_saves": false
+      },
+      {
+        "cost_wrong": 500.0,
+        "cost_broker": 75.0,
+        "tau": 1.0,
+        "auto_fraction": 0.0,
+        "cost": 75000.0,
+        "defer_all_cost": 75000.0,
+        "auto_filing_saves": false
+      },
+      {
+        "cost_wrong": 2500.0,
+        "cost_broker": 15.0,
+        "tau": 1.0,
+        "auto_fraction": 0.0,
+        "cost": 15000.0,
+        "defer_all_cost": 15000.0,
+        "auto_filing_saves": false
+      },
+      {
+        "cost_wrong": 2500.0,
+        "cost_broker": 38.81,
+        "tau": 1.0,
+        "auto_fraction": 0.0,
+        "cost": 38810.0,
+        "defer_all_cost": 38810.0,
+        "auto_filing_saves": false
+      },
+      {
+        "cost_wrong": 2500.0,
+        "cost_broker": 75.0,
+        "tau": 1.0,
+        "auto_fraction": 0.0,
+        "cost": 75000.0,
+        "defer_all_cost": 75000.0,
+        "auto_filing_saves": false
+      }
+    ]
+  }
+}

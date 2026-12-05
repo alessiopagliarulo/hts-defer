@@ -21,7 +21,7 @@ Intervals treat rulings as independent; product families make them somewhat too 
 
 ### Hand-off: accuracy of auto-filed items
 
-Gate calibrated on cal_gate, checked on test. Guarantee is empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
+Gate calibrated on cal_gate, checked on test. The accuracy target is a target, empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
 
 | System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error CI below alpha |
 |---|---|---|---|---|---|---|
@@ -31,3 +31,42 @@ Gate calibrated on cal_gate, checked on test. Guarantee is empirically checked u
 | bm25-vote | 6 | 90.0% | - | 0.0% | 0 | no |
 | bm25-vote | 6 | 95.0% | - | 0.0% | 0 | no |
 | bm25-vote | 6 | 99.0% | - | 0.0% | 0 | no |
+
+### Hierarchical hand-off: back off 10 > 8 > 6 > 4 digits
+
+Each item is auto-filed at the deepest level whose gate passes; otherwise it goes to a broker. Each level's gate is calibrated on cal_gate items that deeper levels did not file. An item filed at L digits counts as correct when its L-digit prefix is right.
+
+| System | Target | Achieved [95% CI] | Auto-filed | Auto-filed by level | Accuracy by level | Deferred |
+|---|---|---|---|---|---|---|
+| bm25-vote | 90.0% | - | 0.0% | 10: 0.0%, 8: 0.0%, 6: 0.0%, 4: 0.0% | 10: -, 8: -, 6: -, 4: - | 100.0% |
+| bm25-vote | 95.0% | - | 0.0% | 10: 0.0%, 8: 0.0%, 6: 0.0%, 4: 0.0% | 10: -, 8: -, 6: -, 4: - | 100.0% |
+| bm25-vote | 99.0% | - | 0.0% | 10: 0.0%, 8: 0.0%, 6: 0.0%, 4: 0.0% | 10: -, 8: -, 6: -, 4: - | 100.0% |
+
+### Cost per 1,000 items: bm25-vote
+
+A wrong auto-filed code costs $500 (assumption, not a sourced figure); a broker review costs $15 (Clearit's published fee per additional HTS classification). Sources are under Cost model below. Thresholds are picked on cal_gate, costs are measured on the 400 test items.
+
+| Option | Wrong auto-filed / 1k | Sent to broker / 1k | Expected cost / 1k |
+|---|---|---|---|
+| defer everything (cheapest, tied with 7 others) | 0.0 | 1000.0 | $15,000 |
+| 10-digit gate, target 90.0% | 0.0 | 1000.0 | $15,000 |
+| 10-digit gate, target 95.0% | 0.0 | 1000.0 | $15,000 |
+| 10-digit gate, target 99.0% | 0.0 | 1000.0 | $15,000 |
+| hierarchical 10>8>6>4, target 90.0% | 0.0 | 1000.0 | $15,000 |
+| hierarchical 10>8>6>4, target 95.0% | 0.0 | 1000.0 | $15,000 |
+| hierarchical 10>8>6>4, target 99.0% | 0.0 | 1000.0 | $15,000 |
+| cost-optimal 10-digit threshold (picked on cal_gate) | 0.0 | 1000.0 | $15,000 |
+
+Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test.
+
+| Cost of a wrong code | Cost of a review | Auto-filed | Expected cost / 1k | Defer everything / 1k |
+|---|---|---|---|---|
+| $100 | $15 | 0.0% | $15,000 | $15,000 |
+| $100 | $39 | 0.0% | $38,810 | $38,810 |
+| $100 | $75 | 19.2% | $71,562 | $75,000 |
+| $500 | $15 | 0.0% | $15,000 | $15,000 |
+| $500 | $39 | 0.0% | $38,810 | $38,810 |
+| $500 | $75 | 0.0% | $75,000 | $75,000 |
+| $2,500 | $15 | 0.0% | $15,000 | $15,000 |
+| $2,500 | $39 | 0.0% | $38,810 | $38,810 |
+| $2,500 | $75 | 0.0% | $75,000 | $75,000 |

@@ -1,15 +1,34 @@
 # hts-defer
 
-hts-defer is a small retrieval-augmented model that assigns US Harmonized Tariff Schedule (HTS) codes to product
-descriptions. It auto-files the codes it is sure about and hands the rest to a customs broker. The share of
-auto-filed items that may be wrong is set by a target (for example 5%), and the gate that enforces it is
-checked empirically on held-out, later rulings.
+hts-defer assigns US Harmonized Tariff Schedule (HTS) codes to product descriptions. It auto-files the codes it
+is sure about and hands the rest to a customs broker. The share of auto-filed items that may be wrong is set by a
+target (for example 5%), and whether the target holds is checked on held-out, later rulings.
 
 The gate (`src/hts_defer/handoff/risk_control.py`) picks a confidence threshold on a calibration set so that the
 Clopper-Pearson upper bound on the error rate of auto-filed items stays under the target. Under a time split,
-calibration and test rulings are not exchangeable, so there is no formal guarantee: the report states the
-guarantee as "empirically checked under a time split" and gives the test-side error rate with its own
-Clopper-Pearson interval.
+calibration and test rulings are not exchangeable, so this is a target, not a guarantee: the report gives the
+test-side error rate of auto-filed items with its own Clopper-Pearson interval.
+
+The hierarchical gate (`src/hts_defer/handoff/hierarchy.py`) backs off when the full code is uncertain: it tries
+10 digits, then 8, 6 and 4, and auto-files at the deepest level whose calibrated gate passes the target, else defers.
+Each level's gate is calibrated only on the calibration items that deeper levels did not file.
+
+## Status (what has actually run)
+
+- Ran: the retrieval-vote baseline `bm25-vote` on the full protocol. Every number in Results comes from it.
+- Not run yet: the Qwen2.5-1.5B LoRA arms (`lora-rag`, `lora-norag`). The training, beam-search inference and
+  serving code is tested on CPU with a tiny model (`docs/TRAINING.md`), but no GPU run has happened, so there
+  are no LoRA results.
+- Out of scope: the `claude-rag` arm (`scripts/run_claude.py`). It needs an Anthropic API key, which this project
+  does not have, so it has never run.
+
+## Benchmark
+
+The parsers read 70,985 rulings from three sources (18,651 + 51,702 + 632, `docs/DATA.md`). Only the 51,702
+rulings from the CROSS mirror carry a ruling date, and a time split needs dates, so the benchmark is those
+51,702 rulings: 36,192 train, then 2,585 `cal_temp`, 5,170 `cal_gate` and 7,755 `test` in date order. Near-duplicates
+of training rulings are removed from the evaluation sets (4, 4 and 1 rulings), and every system is scored on the
+same fixed random subsets (1,000 / 1,500 / 400 items).
 
 ## Evaluation protocol
 
@@ -75,7 +94,7 @@ Intervals treat rulings as independent; product families make them somewhat too 
 
 ### Hand-off: accuracy of auto-filed items
 
-Gate calibrated on cal_gate, checked on test. Guarantee is empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
+Gate calibrated on cal_gate, checked on test. The accuracy target is a target, empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
 
 | System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error CI below alpha |
 |---|---|---|---|---|---|---|
@@ -86,10 +105,68 @@ Gate calibrated on cal_gate, checked on test. Guarantee is empirically checked u
 | bm25-vote | 6 | 95.0% | - | 0.0% | 0 | no |
 | bm25-vote | 6 | 99.0% | - | 0.0% | 0 | no |
 
+### Hierarchical hand-off: back off 10 > 8 > 6 > 4 digits
+
+Each item is auto-filed at the deepest level whose gate passes; otherwise it goes to a broker. Each level's gate is calibrated on cal_gate items that deeper levels did not file. An item filed at L digits counts as correct when its L-digit prefix is right.
+
+| System | Target | Achieved [95% CI] | Auto-filed | Auto-filed by level | Accuracy by level | Deferred |
+|---|---|---|---|---|---|---|
+| bm25-vote | 90.0% | - | 0.0% | 10: 0.0%, 8: 0.0%, 6: 0.0%, 4: 0.0% | 10: -, 8: -, 6: -, 4: - | 100.0% |
+| bm25-vote | 95.0% | - | 0.0% | 10: 0.0%, 8: 0.0%, 6: 0.0%, 4: 0.0% | 10: -, 8: -, 6: -, 4: - | 100.0% |
+| bm25-vote | 99.0% | - | 0.0% | 10: 0.0%, 8: 0.0%, 6: 0.0%, 4: 0.0% | 10: -, 8: -, 6: -, 4: - | 100.0% |
+
+### Cost per 1,000 items: bm25-vote
+
+A wrong auto-filed code costs $500 (assumption, not a sourced figure); a broker review costs $15 (Clearit's published fee per additional HTS classification). Sources are under Cost model below. Thresholds are picked on cal_gate, costs are measured on the 400 test items.
+
+| Option | Wrong auto-filed / 1k | Sent to broker / 1k | Expected cost / 1k |
+|---|---|---|---|
+| defer everything (cheapest, tied with 7 others) | 0.0 | 1000.0 | $15,000 |
+| 10-digit gate, target 90.0% | 0.0 | 1000.0 | $15,000 |
+| 10-digit gate, target 95.0% | 0.0 | 1000.0 | $15,000 |
+| 10-digit gate, target 99.0% | 0.0 | 1000.0 | $15,000 |
+| hierarchical 10>8>6>4, target 90.0% | 0.0 | 1000.0 | $15,000 |
+| hierarchical 10>8>6>4, target 95.0% | 0.0 | 1000.0 | $15,000 |
+| hierarchical 10>8>6>4, target 99.0% | 0.0 | 1000.0 | $15,000 |
+| cost-optimal 10-digit threshold (picked on cal_gate) | 0.0 | 1000.0 | $15,000 |
+
+Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test.
+
+| Cost of a wrong code | Cost of a review | Auto-filed | Expected cost / 1k | Defer everything / 1k |
+|---|---|---|---|---|
+| $100 | $15 | 0.0% | $15,000 | $15,000 |
+| $100 | $39 | 0.0% | $38,810 | $38,810 |
+| $100 | $75 | 19.2% | $71,562 | $75,000 |
+| $500 | $15 | 0.0% | $15,000 | $15,000 |
+| $500 | $39 | 0.0% | $38,810 | $38,810 |
+| $500 | $75 | 0.0% | $75,000 | $75,000 |
+| $2,500 | $15 | 0.0% | $15,000 | $15,000 |
+| $2,500 | $39 | 0.0% | $38,810 | $38,810 |
+| $2,500 | $75 | 0.0% | $75,000 | $75,000 |
+
 <!-- results:end -->
 
 Reference row: ATLAS (arXiv 2509.18400) reports 57.5% at 6 digits and 40.0% at 10 digits on a random split. That is
 a different protocol and is not comparable to the time-split numbers above.
+
+## Cost model
+
+`scripts/make_report.py` prices each hand-off option per 1,000 items: wrong auto-filed codes times the cost of a
+wrong code, plus items sent to a broker times the cost of one broker classification (`src/hts_defer/handoff/cost.py`).
+Thresholds are picked on `cal_gate` and costed on test; the cheapest option is marked in `results/cost.json`.
+
+- Cost of a broker classification: $15, the published price per additional HTS classification on Clearit's US
+  rate card (https://www.clearit.com/usa/pricing). Sensitivity range: $15 to $75. $38.81 is one hour at the O*NET
+  median wage for customs brokers (https://www.onetonline.org/link/localwages/13-1041.08; the hour is an assumption),
+  and $75 is the low end of a vendor's per-product classification fee (https://suaidglobal.com/insights/customs-broker-fees-2026/,
+  no source cited there).
+- Cost of a wrong auto-filed code: $500, an assumption. No public source prices one wrong code. The bound is
+  19 U.S.C. 1592(c) (https://www.law.cornell.edu/uscode/text/19/1592): a negligent error can cost up to 2x the duty
+  lost (20% of dutiable value if none was lost), gross negligence 4x (40%). For scale, CBP collected about $2,973 in
+  duties, taxes and fees per entry summary in FY2026 (https://www.cbp.gov/newsroom/stats/trade, our division).
+  Sensitivity range: $100 to $2,500.
+- A code the hierarchical gate files at fewer than 10 digits is charged a full broker classification, since a broker
+  still has to finish it. The broker time it saves is not credited, so this understates the hierarchical gate.
 
 ## Reproduce
 
@@ -97,7 +174,7 @@ a different protocol and is not comparable to the time-split numbers above.
 uv run python scripts/fetch_data.py       # 1. download sources
 uv run python scripts/build_experiment.py # 2. time split, near-duplicate removal, fixed subsets, retrieval
 uv run python scripts/run_bm25.py         # 3. retrieval-vote baseline
-uv run python scripts/run_claude.py       # 4. Claude with retrieved rulings (needs ANTHROPIC_API_KEY)
+uv run python scripts/run_claude.py       # 4. Claude with retrieved rulings (needs ANTHROPIC_API_KEY; never run here)
 bash scripts/gpu/run_all.sh               # 5. LoRA training and inference, with and without retrieval (GPU)
 uv run python scripts/make_report.py      # 6. tables, results/*.json and the block above
 ```
