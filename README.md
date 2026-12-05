@@ -138,7 +138,7 @@ Each item is auto-filed at the deepest level whose gate passes; otherwise it goe
 
 ### Cost per 1,000 items: bm25-vote
 
-A wrong auto-filed code costs $500 (assumption, not a sourced figure); a broker review costs $15 (Clearit's published fee per additional HTS classification). Sources are under Cost model below. Thresholds are picked on cal_gate, costs are measured on the 400 test items.
+A wrong auto-filed code costs $500 (assumption, not a sourced figure); a broker review costs $15 (Clearit's published fee per additional HTS classification). Sources: README, Cost model. Thresholds are picked on cal_gate, costs are measured on the 400 test items.
 
 | Option | Wrong auto-filed / 1k | Sent to broker / 1k | Expected cost / 1k |
 |---|---|---|---|

@@ -155,3 +155,12 @@ def test_temperature_uses_cal_temp_only(tmp_path):
     cal = mr.load(tmp_path / "a" / "raw", "lora-rag", "cal_temp")
     flat = [r.model_copy(update={"candidates": [(c, s * 5) for c, s in r.candidates]}) for r in cal]
     assert mr.fit_temperature(flat) != mr.fit_temperature(cal)
+
+
+def test_stale_gold_validity_is_skipped_not_silently_empty(tmp_path, capsys):
+    raw, res, readme = setup(tmp_path)
+    (res / "gold_validity.json").write_text(json.dumps({"n": 1, "categories": {
+        "valid10": {"label": "Valid at 10 digits", "ruling_ids": ["not-a-test-id"]}}}))
+    mr.main(["--raw-dir", str(raw), "--results-dir", str(res), "--readme", str(readme)])
+    assert "by_gold_validity" not in json.loads((res / "lora-rag.json").read_text())
+    assert "missing from gold_validity.json" in capsys.readouterr().out

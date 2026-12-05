@@ -116,7 +116,11 @@ def arm_result(arm: str, test: list[RawPred], temp: float, dedupe: dict, validit
         res[f"no_near_dup_{thr}"] = {
             f"acc{lv}": acc_ci(correct_vector(gold, ranked, lv)[keep]) for lv in (10, 6)
         }
-    if validity:
+    covered = set().union(*(v["ruling_ids"] for v in validity["categories"].values())) if validity else set()
+    if validity and not set(ids) <= covered:
+        print(f"WARNING {arm}: {len(set(ids) - covered)} test ids missing from gold_validity.json; "
+              "skipping the gold-validity section (rerun scripts/gold_validity.py)")
+    elif validity:
         res["by_gold_validity"] = {
             cat: {"label": v["label"], **{f"acc{lv}": acc_cp(correct_vector(gold, ranked, lv)[np.isin(
                 ids, v["ruling_ids"])]) for lv in (10, 8)}} for cat, v in validity["categories"].items()}
@@ -335,7 +339,7 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: di
                      f"{o['deferred']:.1f}", f"${o['cost']:,.0f}"] for o in c["options"]]
             parts += [f"### Cost per 1,000 items: {a}", "",
                       (f"A wrong auto-filed code costs ${w['value']:,.0f} ({w['basis']}); a broker review costs "
-                       f"${b['value']:,.0f} ({b['basis']}). Sources are under Cost model below. Thresholds are "
+                       f"${b['value']:,.0f} ({b['basis']}). Sources: README, Cost model. Thresholds are "
                        f"picked on cal_gate, costs are measured on the {c['n_test']} test items."), "",
                       table(["Option", "Wrong auto-filed / 1k", "Sent to broker / 1k", "Expected cost / 1k"],
                             rows), ""]
@@ -408,10 +412,11 @@ def main(argv: list[str] | None = None) -> None:
     for arm in arms:
         if cal_gates[arm]:
             cost[arm] = cost_report(cal_gates[arm], tests[arm], temps[arm])
-    if cost:
-        (out / "cost.json").write_text(json.dumps(clean(cost), indent=2) + "\n")
-    if hand:
-        (out / "handoff.json").write_text(json.dumps(clean(hand), indent=2) + "\n")
+    for name, data in (("cost", cost), ("handoff", hand)):
+        if data:
+            (out / f"{name}.json").write_text(json.dumps(clean(data), indent=2) + "\n")
+        else:
+            (out / f"{name}.json").unlink(missing_ok=True)  # no stale file from an earlier run
 
     pair = []
     for x, y, strict in (("lora-rag", "lora-norag", True), ("lora-rag", "claude-rag", False),
@@ -420,6 +425,8 @@ def main(argv: list[str] | None = None) -> None:
             pair.append(paired(x, y, tests[x], tests[y], temps, strict))
     if pair:
         (out / "paired.json").write_text(json.dumps(clean(pair), indent=2) + "\n")
+    else:
+        (out / "paired.json").unlink(missing_ok=True)
 
     loads = []
     for p in sorted(out.glob("loadtest*.json")):
