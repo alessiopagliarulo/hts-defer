@@ -20,16 +20,25 @@ SURE6 = pred(("8518221000", 0.5), ("8518229000", 0.5))
 UNSURE = pred(("0101000000", 0.25), ("0202000000", 0.25), ("0303000000", 0.25), ("0404000000", 0.25))
 
 
+# 0.7 at 10 and 8 digits (fails both thresholds), 0.95 at 6 digits (passes).
+MID10 = pred(("8518220000", 0.7), ("8518290000", 0.25), ("9999999999", 0.05))
+# Only the heading (4 digits) is shared: 0.4 + 0.4 at 4 digits.
+SURE4 = pred(("8518221000", 0.4), ("8518301000", 0.4), ("0101000000", 0.2))
+
+
 def test_backoff_picks_deepest_passing_level():
-    # Fixed thresholds (no calibration): level 10 needs 0.9, level 8 needs 0.9, level 6 needs 0.9.
+    # A different threshold per level, so a bug that reads another level's threshold fails.
     gate = HierarchicalGate(levels=(10, 8, 6, 4))
-    gate.tau = {10: 0.9, 8: 0.9, 6: 0.9, 4: 0.9}
-    truths = ["8518220000", "8518220010", "8518221000", "0101000000"]
-    level, correct = gate.assign([SURE10, SURE8, SURE6, UNSURE], truths)
-    assert level.tolist() == [10, 8, 6, 0]
-    # SURE8 files the 8-digit prefix 85182200, which matches the truth; SURE6 files 851822.
-    assert correct.tolist() == [True, True, True, False]
-    assert [gate.decide(p) for p in (SURE10, SURE8, SURE6, UNSURE)] == [10, 8, 6, 0]
+    gate.tau = {10: 0.9, 8: 0.99, 6: 0.6, 4: 0.75}
+    items = [SURE10, SURE8, SURE6, MID10, SURE4, UNSURE]
+    truths = ["8518220000", "8518220010", "8518221000", "8518220000", "8518301000", "0101000000"]
+    level, correct = gate.assign(items, truths)
+    # SURE10: 0.97 >= 0.9 at 10. SURE8: 0.5 < 0.9 at 10, 1.0 >= 0.99 at 8. SURE6: fails 10 and 8, 1.0 at 6.
+    # MID10: 0.7 < 0.9 at 10 and < 0.99 at 8, 0.95 >= 0.6 at 6. SURE4: 0.4 at 10/8/6, 0.8 >= 0.75 at 4.
+    assert level.tolist() == [10, 8, 6, 6, 4, 0]
+    # Correctness is judged at the filed level: SURE4 files heading 8518, which matches its truth.
+    assert correct.tolist() == [True, True, True, True, True, False]
+    assert [gate.decide(p) for p in items] == [10, 8, 6, 6, 4, 0]
 
 
 def test_level_with_infinite_tau_never_files():

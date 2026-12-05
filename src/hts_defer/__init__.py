@@ -1,1 +1,1 @@
-"""hts-defer: HTS tariff classification with guaranteed human hand-off."""
+"""hts-defer: HTS tariff classification with target-controlled human hand-off."""

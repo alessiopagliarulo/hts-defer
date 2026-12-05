@@ -1,4 +1,4 @@
-"""Selective classification with risk control: the guarantee the product needs.
+"""Selective classification with risk control: the accuracy target the product needs.
 
 Guarantee: with probability >= 1 - delta over the draw of the calibration set, the error rate
 among items the gate AUTO-FILES is <= alpha, i.e. auto-filed accuracy >= 1 - alpha.

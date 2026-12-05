@@ -24,8 +24,9 @@ Each level's gate is calibrated only on the calibration items that deeper levels
 
 ## Benchmark
 
-The parsers read 70,985 rulings from three sources (18,651 + 51,702 + 632, `docs/DATA.md`). Only the 51,702
-rulings from the CROSS mirror carry a ruling date, and a time split needs dates, so the benchmark is those
+The parsers read 70,985 items from three sources (`docs/DATA.md`): 18,651 + 51,702 CROSS rulings from two
+mirrors and 632 e-commerce products (HSCodeComp, not rulings). Only the 51,702 rulings from the second mirror
+carry a ruling date, and a time split needs dates, so the benchmark is those
 51,702 rulings: 36,192 train, then 2,585 `cal_temp`, 5,170 `cal_gate` and 7,755 `test` in date order. Near-duplicates
 of training rulings are removed from the evaluation sets (4, 4 and 1 rulings), and every system is scored on the
 same fixed random subsets (1,000 / 1,500 / 400 items).
@@ -36,7 +37,7 @@ same fixed random subsets (1,000 / 1,500 / 400 items).
 - Four sets: train, `cal_temp` (fits the softmax temperature of log-likelihood scorers), `cal_gate` (calibrates the
   hand-off gate) and `test` (the only set numbers are reported on). No set is used for two jobs.
 - Near-duplicates of training rulings are removed from the evaluation sets. Results are also reported on test items
-  with no near-duplicate at Jaccard thresholds 0.5 and 0.6.
+  with no near-duplicate at MinHash Jaccard thresholds 0.5, 0.6 and 0.8.
 - Fixed subsets: every system is scored on the same sampled items of each set (`src/hts_defer/eval/experiment.py`),
   so systems can be compared item by item (paired bootstrap and exact McNemar test).
 - 10-digit accuracy is reported separately for labels that had 8 digits and were padded with "00", plus the
@@ -96,7 +97,7 @@ Intervals treat rulings as independent; product families make them somewhat too 
 
 Gate calibrated on cal_gate, checked on test. The accuracy target is a target, empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
 
-| System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error CI below alpha |
+| System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error below alpha (two-sided 95% CP upper end) |
 |---|---|---|---|---|---|---|
 | bm25-vote | 10 | 90.0% | - | 0.0% | 0 | no |
 | bm25-vote | 10 | 95.0% | - | 0.0% | 0 | no |
@@ -130,19 +131,19 @@ A wrong auto-filed code costs $500 (assumption, not a sourced figure); a broker 
 | hierarchical 10>8>6>4, target 99.0% | 0.0 | 1000.0 | $15,000 |
 | cost-optimal 10-digit threshold (picked on cal_gate) | 0.0 | 1000.0 | $15,000 |
 
-Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test.
+Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test. A saving counts only when its 95% bootstrap CI is below zero.
 
-| Cost of a wrong code | Cost of a review | Auto-filed | Expected cost / 1k | Defer everything / 1k |
-|---|---|---|---|---|
-| $100 | $15 | 0.0% | $15,000 | $15,000 |
-| $100 | $39 | 0.0% | $38,810 | $38,810 |
-| $100 | $75 | 19.2% | $71,562 | $75,000 |
-| $500 | $15 | 0.0% | $15,000 | $15,000 |
-| $500 | $39 | 0.0% | $38,810 | $38,810 |
-| $500 | $75 | 0.0% | $75,000 | $75,000 |
-| $2,500 | $15 | 0.0% | $15,000 | $15,000 |
-| $2,500 | $39 | 0.0% | $38,810 | $38,810 |
-| $2,500 | $75 | 0.0% | $75,000 | $75,000 |
+| Cost of a wrong code | Cost of a review | Auto-filed | Expected cost / 1k | Defer everything / 1k | Difference [95% CI] | Saves (CI below 0) |
+|---|---|---|---|---|---|---|
+| $100 | $15 | 0.0% | $15,000 | $15,000 | +$0 [+$0, +$0] | no |
+| $100 | $39 | 0.0% | $38,810 | $38,810 | +$0 [+$0, +$0] | no |
+| $100 | $75 | 19.2% | $71,562 | $75,000 | -$3,438 [-$5,812, -$1,248] | yes |
+| $500 | $15 | 0.0% | $15,000 | $15,000 | +$0 [+$0, +$0] | no |
+| $500 | $39 | 0.0% | $38,810 | $38,810 | +$0 [+$0, +$0] | no |
+| $500 | $75 | 0.0% | $75,000 | $75,000 | +$0 [+$0, +$0] | no |
+| $2,500 | $15 | 0.0% | $15,000 | $15,000 | +$0 [+$0, +$0] | no |
+| $2,500 | $39 | 0.0% | $38,810 | $38,810 | +$0 [+$0, +$0] | no |
+| $2,500 | $75 | 0.0% | $75,000 | $75,000 | +$0 [+$0, +$0] | no |
 
 <!-- results:end -->
 
@@ -162,11 +163,14 @@ Thresholds are picked on `cal_gate` and costed on test; the cheapest option is m
   no source cited there).
 - Cost of a wrong auto-filed code: $500, an assumption. No public source prices one wrong code. The bound is
   19 U.S.C. 1592(c) (https://www.law.cornell.edu/uscode/text/19/1592): a negligent error can cost up to 2x the duty
-  lost (20% of dutiable value if none was lost), gross negligence 4x (40%). For scale, CBP collected about $2,973 in
-  duties, taxes and fees per entry summary in FY2026 (https://www.cbp.gov/newsroom/stats/trade, our division).
+  lost (20% of dutiable value if none was lost), gross negligence 4x (40%). For scale, CBP reports $333,713,429,999 in
+  duties, taxes and fees over 112,262,124 entry summaries in FY2026 (https://www.cbp.gov/newsroom/stats/trade),
+  about $2,973 per entry summary (our division).
   Sensitivity range: $100 to $2,500.
 - A code the hierarchical gate files at fewer than 10 digits is charged a full broker classification, since a broker
-  still has to finish it. The broker time it saves is not credited, so this understates the hierarchical gate.
+  still has to finish it (the broker time a correct prefix saves is not credited), plus the wrong-code cost if the
+  filed prefix is wrong.
+- A saving against "defer everything" counts only when its 95% bootstrap interval is below zero.
 
 ## Reproduce
 
@@ -175,7 +179,7 @@ uv run python scripts/fetch_data.py       # 1. download sources
 uv run python scripts/build_experiment.py # 2. time split, near-duplicate removal, fixed subsets, retrieval
 uv run python scripts/run_bm25.py         # 3. retrieval-vote baseline
 uv run python scripts/run_claude.py       # 4. Claude with retrieved rulings (needs ANTHROPIC_API_KEY; never run here)
-bash scripts/gpu/run_all.sh               # 5. LoRA training and inference, with and without retrieval (GPU)
+bash scripts/gpu/run_all.sh               # 5. LoRA training and inference (GPU; not run yet, see docs/TRAINING.md)
 uv run python scripts/make_report.py      # 6. tables, results/*.json and the block above
 ```
 

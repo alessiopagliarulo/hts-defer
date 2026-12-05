@@ -1,7 +1,7 @@
 [project]
 name = "hts-defer"
 version = "0.1.0"
-description = "Tariff (HTS) code classifier with a guaranteed hand-off to a human"
+description = "Tariff (HTS) code classifier with a target-controlled hand-off to a human"
 requires-python = ">=3.11"
 dependencies = [
   "numpy>=1.26", "rank-bm25>=0.2.2", "datasketch>=1.6", "pydantic>=2.6",

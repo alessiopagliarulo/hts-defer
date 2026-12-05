@@ -1,5 +1,6 @@
 {
   "bm25-vote": {
+    "n_test": 400,
     "cost_wrong": {
       "value": 500.0,
       "range": [
@@ -127,6 +128,9 @@
         "auto_fraction": 0.0,
         "cost": 15000.0,
         "defer_all_cost": 15000.0,
+        "diff_vs_defer_all": 0.0,
+        "diff_lo": 0.0,
+        "diff_hi": 0.0,
         "auto_filing_saves": false
       },
       {
@@ -136,6 +140,9 @@
         "auto_fraction": 0.0,
         "cost": 38810.0,
         "defer_all_cost": 38810.0,
+        "diff_vs_defer_all": 0.0,
+        "diff_lo": 0.0,
+        "diff_hi": 0.0,
         "auto_filing_saves": false
       },
       {
@@ -145,6 +152,9 @@
         "auto_fraction": 0.1925,
         "cost": 71562.5,
         "defer_all_cost": 75000.0,
+        "diff_vs_defer_all": -3437.5,
+        "diff_lo": -5812.5,
+        "diff_hi": -1248.4375000000086,
         "auto_filing_saves": true
       },
       {
@@ -154,6 +164,9 @@
         "auto_fraction": 0.0,
         "cost": 15000.0,
         "defer_all_cost": 15000.0,
+        "diff_vs_defer_all": 0.0,
+        "diff_lo": 0.0,
+        "diff_hi": 0.0,
         "auto_filing_saves": false
       },
       {
@@ -163,6 +176,9 @@
         "auto_fraction": 0.0,
         "cost": 38810.0,
         "defer_all_cost": 38810.0,
+        "diff_vs_defer_all": 0.0,
+        "diff_lo": 0.0,
+        "diff_hi": 0.0,
         "auto_filing_saves": false
       },
       {
@@ -172,6 +188,9 @@
         "auto_fraction": 0.0,
         "cost": 75000.0,
         "defer_all_cost": 75000.0,
+        "diff_vs_defer_all": 0.0,
+        "diff_lo": 0.0,
+        "diff_hi": 0.0,
         "auto_filing_saves": false
       },
       {
@@ -181,6 +200,9 @@
         "auto_fraction": 0.0,
         "cost": 15000.0,
         "defer_all_cost": 15000.0,
+        "diff_vs_defer_all": 0.0,
+        "diff_lo": 0.0,
+        "diff_hi": 0.0,
         "auto_filing_saves": false
       },
       {
@@ -190,6 +212,9 @@
         "auto_fraction": 0.0,
         "cost": 38810.0,
         "defer_all_cost": 38810.0,
+        "diff_vs_defer_all": 0.0,
+        "diff_lo": 0.0,
+        "diff_hi": 0.0,
         "auto_filing_saves": false
       },
       {
@@ -199,6 +224,9 @@
         "auto_fraction": 0.0,
         "cost": 75000.0,
         "defer_all_cost": 75000.0,
+        "diff_vs_defer_all": 0.0,
+        "diff_lo": 0.0,
+        "diff_hi": 0.0,
         "auto_filing_saves": false
       }
     ]

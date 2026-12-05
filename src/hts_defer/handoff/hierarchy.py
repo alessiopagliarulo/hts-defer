@@ -7,7 +7,9 @@ that clears no threshold goes to a broker.
 Calibration is sequential: the level-10 gate is calibrated on all calibration items, the level-8
 gate only on the items level 10 did not auto-file, and so on. So each level's threshold is set on
 the same kind of items it will file at deployment, and each level aims at the same error target
-alpha among the items it files. If every level meets its target, so does the union.
+alpha among the items it files. If every level's error rate is at most alpha, so is the union's.
+Each level's bound is tested at confidence 1 - delta on its own, so all levels hold together only
+with probability at least 1 - len(levels) * delta (no correction is applied).
 
 The same caveat as `risk_control.py` applies: under a time split there is no formal bound, and the
 per-level thresholds are chosen on residual sets that depend on deeper thresholds, so the result

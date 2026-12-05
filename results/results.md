@@ -23,7 +23,7 @@ Intervals treat rulings as independent; product families make them somewhat too 
 
 Gate calibrated on cal_gate, checked on test. The accuracy target is a target, empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.
 
-| System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error CI below alpha |
+| System | Level | Target (1 - alpha) | Achieved [95% CI] | Auto-filed | n auto | Error below alpha (two-sided 95% CP upper end) |
 |---|---|---|---|---|---|---|
 | bm25-vote | 10 | 90.0% | - | 0.0% | 0 | no |
 | bm25-vote | 10 | 95.0% | - | 0.0% | 0 | no |
@@ -57,16 +57,16 @@ A wrong auto-filed code costs $500 (assumption, not a sourced figure); a broker 
 | hierarchical 10>8>6>4, target 99.0% | 0.0 | 1000.0 | $15,000 |
 | cost-optimal 10-digit threshold (picked on cal_gate) | 0.0 | 1000.0 | $15,000 |
 
-Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test.
+Sensitivity (bm25-vote): cost-optimal 10-digit threshold for each cost pair, picked on cal_gate, costed on test. A saving counts only when its 95% bootstrap CI is below zero.
 
-| Cost of a wrong code | Cost of a review | Auto-filed | Expected cost / 1k | Defer everything / 1k |
-|---|---|---|---|---|
-| $100 | $15 | 0.0% | $15,000 | $15,000 |
-| $100 | $39 | 0.0% | $38,810 | $38,810 |
-| $100 | $75 | 19.2% | $71,562 | $75,000 |
-| $500 | $15 | 0.0% | $15,000 | $15,000 |
-| $500 | $39 | 0.0% | $38,810 | $38,810 |
-| $500 | $75 | 0.0% | $75,000 | $75,000 |
-| $2,500 | $15 | 0.0% | $15,000 | $15,000 |
-| $2,500 | $39 | 0.0% | $38,810 | $38,810 |
-| $2,500 | $75 | 0.0% | $75,000 | $75,000 |
+| Cost of a wrong code | Cost of a review | Auto-filed | Expected cost / 1k | Defer everything / 1k | Difference [95% CI] | Saves (CI below 0) |
+|---|---|---|---|---|---|---|
+| $100 | $15 | 0.0% | $15,000 | $15,000 | +$0 [+$0, +$0] | no |
+| $100 | $39 | 0.0% | $38,810 | $38,810 | +$0 [+$0, +$0] | no |
+| $100 | $75 | 19.2% | $71,562 | $75,000 | -$3,438 [-$5,812, -$1,248] | yes |
+| $500 | $15 | 0.0% | $15,000 | $15,000 | +$0 [+$0, +$0] | no |
+| $500 | $39 | 0.0% | $38,810 | $38,810 | +$0 [+$0, +$0] | no |
+| $500 | $75 | 0.0% | $75,000 | $75,000 | +$0 [+$0, +$0] | no |
+| $2,500 | $15 | 0.0% | $15,000 | $15,000 | +$0 [+$0, +$0] | no |
+| $2,500 | $39 | 0.0% | $38,810 | $38,810 | +$0 [+$0, +$0] | no |
+| $2,500 | $75 | 0.0% | $75,000 | $75,000 | +$0 [+$0, +$0] | no |

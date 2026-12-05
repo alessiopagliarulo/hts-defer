@@ -4,6 +4,11 @@ Code is tested on CPU with fakes, and the GPU path was smoke-tested on CPU with 
 Qwen2.5 (train, resume, beam inference). Real times below are estimates until `train_config.json`
 from the real run replaces them.
 
+Status (2026-12-05): no GPU run has happened, so there is no trained adapter and no LoRA result. An attempt to
+launch the g6.xlarge failed before any instance started: the AWS account is on the Free plan, which rejects
+instance types outside the Free Tier (`InvalidParameterCombination: The specified instance type is not eligible
+for Free Tier`), even with the G/VT vCPU quota approved. Nothing was billed.
+
 ## The experiment
 
 Two LoRA arms of `Qwen/Qwen2.5-1.5B`, identical except retrieval:
