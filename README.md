@@ -102,6 +102,17 @@ A column equal to the full test set means no test item had a near-duplicate at t
 |---|---|---|---|---|
 | bm25-vote | 18.7% [14.4%, 23.1%] | 299 | 7.9% [3.0%, 13.9%] | 101 |
 
+### Accuracy by whether the gold code is in the current schedule
+
+Gold codes are checked against the current USITC schedule (scripts/gold_validity.py). A retired gold code can still be the right answer for its ruling date: the schedule was renumbered after the ruling, so a miss here may be a label drift rather than a model error.
+
+| System | Gold code | n | Acc@10 | Acc@8 |
+|---|---|---|---|---|
+| bm25-vote | Valid at 10 digits | 297 | 21.2% [16.8%, 25.6%] | 25.9% [21.2%, 31.0%] |
+| bm25-vote | 8-digit gold padded with 00, 8-digit line valid | 30 | 3.3% [0.0%, 10.0%] | 10.0% [0.0%, 20.0%] |
+| bm25-vote | Retired at 10 digits, 8-digit line valid | 19 | 0.0% [0.0%, 0.0%] | 15.8% [0.0%, 31.6%] |
+| bm25-vote | Retired at 8 digits | 54 | 0.0% [0.0%, 0.0%] | 0.0% [0.0%, 0.0%] |
+
 ### Hand-off: accuracy of auto-filed items
 
 Gate calibrated on cal_gate, checked on test. The accuracy target is empirically checked under a time split (no formal bound). Achieved accuracy has a two-sided 95% Clopper-Pearson interval.

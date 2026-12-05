@@ -102,6 +102,48 @@ def test_deterministic(tmp_path):
     assert first == {p.name: p.read_text() for p in res.glob("*.json")} | {"README": readme.read_text()}
 
 
+VALIDITY = {"split": "test", "n": 80, "categories": {
+    "valid10": {"label": "Valid at 10 digits", "n": 60, "ruling_ids": [f"test-{i}" for i in range(60)]},
+    "padded_valid8": {"label": "Padded, 8-digit line valid", "n": 0, "ruling_ids": []},
+    "retired10_valid8": {"label": "Retired at 10, 8 valid", "n": 15, "ruling_ids": [f"test-{i}" for i in range(60, 75)]},
+    "retired8": {"label": "Retired at 8 digits", "n": 5, "ruling_ids": [f"test-{i}" for i in range(75, 80)]},
+}}
+
+
+def test_gold_validity_section(tmp_path):
+    raw, res, readme = setup(tmp_path)
+    (res / "gold_validity.json").write_text(json.dumps(VALIDITY))
+    mr.main(["--raw-dir", str(raw), "--results-dir", str(res), "--readme", str(readme)])
+    lora = no_nan((res / "lora-rag.json").read_text())
+    by = lora["by_gold_validity"]
+    assert list(by) == list(VALIDITY["categories"])
+    assert [by[c]["acc10"]["n"] for c in by] == [60, 0, 15, 5]
+    assert by["valid10"]["acc8"]["n"] == 60 and by["padded_valid8"]["acc10"]["acc"] is None
+    assert by["retired8"]["label"] == "Retired at 8 digits"
+    text = readme.read_text()
+    assert "### Accuracy by whether the gold code is in the current schedule" in text
+    assert "still be the right answer for its ruling date" in text
+    assert "| lora-rag | Retired at 10, 8 valid | 15 |" in text
+
+
+def test_no_gold_validity_leaves_output_unchanged(tmp_path):
+    res_a, readme_a = run(tmp_path / "a")
+    raw, res_b, readme_b = setup(tmp_path / "b")
+    (res_b / "gold_validity.json").write_text(json.dumps(VALIDITY))
+    mr.main(["--raw-dir", str(raw), "--results-dir", str(res_b), "--readme", str(readme_b)])
+    assert "gold code is in the current schedule" not in readme_a.read_text()
+    assert "by_gold_validity" not in json.loads((res_a / "lora-rag.json").read_text())
+    # removing the section from the with-file output gives back the without-file output exactly
+    lora_b = json.loads((res_b / "lora-rag.json").read_text())
+    del lora_b["by_gold_validity"]
+    assert json.dumps(lora_b, indent=2) + "\n" == (res_a / "lora-rag.json").read_text()
+    md_a, md_b = (res_a / "results.md").read_text(), (res_b / "results.md").read_text()
+    head = "### Accuracy by whether the gold code is in the current schedule"
+    start = md_b.index(head)
+    end = md_b.index("### ", start + len(head))
+    assert md_b[:start] + md_b[end:] == md_a
+
+
 def test_temperature_uses_cal_temp_only(tmp_path):
     res1, _ = run(tmp_path / "a", test_seed=3)
     res2, _ = run(tmp_path / "b", test_seed=99)

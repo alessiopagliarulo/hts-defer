@@ -94,6 +94,68 @@
       "hi": 0.33
     }
   },
+  "by_gold_validity": {
+    "valid10": {
+      "label": "Valid at 10 digits",
+      "acc10": {
+        "n": 297,
+        "acc": 0.21212121212121213,
+        "lo": 0.16835016835016836,
+        "hi": 0.2558922558922559
+      },
+      "acc8": {
+        "n": 297,
+        "acc": 0.25925925925925924,
+        "lo": 0.21212121212121213,
+        "hi": 0.30976430976430974
+      }
+    },
+    "padded_valid8": {
+      "label": "8-digit gold padded with 00, 8-digit line valid",
+      "acc10": {
+        "n": 30,
+        "acc": 0.03333333333333333,
+        "lo": 0.0,
+        "hi": 0.1
+      },
+      "acc8": {
+        "n": 30,
+        "acc": 0.1,
+        "lo": 0.0,
+        "hi": 0.2
+      }
+    },
+    "retired10_valid8": {
+      "label": "Retired at 10 digits, 8-digit line valid",
+      "acc10": {
+        "n": 19,
+        "acc": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "acc8": {
+        "n": 19,
+        "acc": 0.15789473684210525,
+        "lo": 0.0,
+        "hi": 0.3157894736842105
+      }
+    },
+    "retired8": {
+      "label": "Retired at 8 digits",
+      "acc10": {
+        "n": 54,
+        "acc": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "acc8": {
+        "n": 54,
+        "acc": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      }
+    }
+  },
   "atlas_reference": {
     "6": 0.575,
     "10": 0.4

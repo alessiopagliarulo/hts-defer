@@ -85,7 +85,7 @@ def dup_ids(dedupe: dict, thr: str) -> set[str] | None:
     return set(dedupe["test_near_duplicates_in_train"][thr]["ruling_ids"])  # KeyError = layout changed
 
 
-def arm_result(arm: str, test: list[RawPred], temp: float, dedupe: dict) -> dict:
+def arm_result(arm: str, test: list[RawPred], temp: float, dedupe: dict, validity: dict | None = None) -> dict:
     preds = [to_prediction(r, temp) for r in test]
     gold = [r.gold for r in test]
     res = summarize(arm, gold, preds)
@@ -108,6 +108,10 @@ def arm_result(arm: str, test: list[RawPred], temp: float, dedupe: dict) -> dict
         res[f"no_near_dup_{thr}"] = {
             f"acc{lv}": acc_ci(correct_vector(gold, ranked, lv)[keep]) for lv in (10, 6)
         }
+    if validity:
+        res["by_gold_validity"] = {
+            cat: {"label": v["label"], **{f"acc{lv}": acc_ci(correct_vector(gold, ranked, lv)[np.isin(
+                ids, v["ruling_ids"])]) for lv in (10, 8)}} for cat, v in validity["categories"].items()}
     res["atlas_reference"] = ATLAS
     return res
 
@@ -274,6 +278,14 @@ def render(arms: dict, hand: dict, pair: list[dict], loads: list[dict], cost: di
                    "narrow. Paired p-values are not corrected for multiple comparisons."), ""]
         parts += ["### 10-digit accuracy by label type", "",
                   table(["System", "Unpadded gold", "n", "8-digit gold padded with 00", "n"], pad), ""]
+        val = [[a, v["label"], str(v["acc10"]["n"]), pct_ci(v["acc10"]), pct_ci(v["acc8"])]
+               for a, r in arms.items() for v in r.get("by_gold_validity", {}).values()]
+        if val:
+            parts += ["### Accuracy by whether the gold code is in the current schedule", "",
+                      ("Gold codes are checked against the current USITC schedule (scripts/gold_validity.py). "
+                       "A retired gold code can still be the right answer for its ruling date: the schedule was "
+                       "renumbered after the ruling, so a miss here may be a label drift rather than a model error."),
+                      "", table(["System", "Gold code", "n", "Acc@10", "Acc@8"], val), ""]
     if hand:
         rows = []
         for a, hr in hand.items():
@@ -361,6 +373,10 @@ def main(argv: list[str] | None = None) -> None:
         print("dedupe.json keys:", sorted(dedupe))
         print("near-dup counts:", {t: len(dup_ids(dedupe, t)) for t in DUP_THRESHOLDS})
 
+    validity = None
+    if (out / "gold_validity.json").exists():
+        validity = json.loads((out / "gold_validity.json").read_text())
+
     arms, temps, hand, tests, cal_gates = {}, {}, {}, {}, {}
     for arm in ARMS:
         test = load(a.raw_dir, arm, "test")
@@ -374,7 +390,7 @@ def main(argv: list[str] | None = None) -> None:
         temps[arm] = fit_temperature(cal_t) if test[0].score_kind == "loglik" else 1.0
         if temps[arm] in (T_GRID[0], T_GRID[-1]):
             print(f"WARNING {arm}: temperature {temps[arm]} is at the grid edge")
-        arms[arm] = arm_result(arm, test, temps[arm], dedupe)
+        arms[arm] = arm_result(arm, test, temps[arm], dedupe, validity)
         (out / f"{arm}.json").write_text(json.dumps(clean(arms[arm]), indent=2) + "\n")
         cal_g = cal_gates[arm] = load(a.raw_dir, arm, "cal_gate")
         if cal_g:
