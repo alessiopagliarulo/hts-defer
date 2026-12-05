@@ -42,7 +42,7 @@ def agreement(m1: list[Ruling], m2: list[Ruling], n: int = 200, thresh: float = 
     for i, t in enumerate(toks2):
         for w in t:
             inv.setdefault(w, []).append(i)
-    sample = random.Random(0).sample(m1, n)
+    sample = random.Random(0).sample(m1, min(n, len(m1)))
     matched = same10 = same6 = 0
     for r in sample:
         t = tok(r.description)
