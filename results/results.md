@@ -21,7 +21,7 @@ A column equal to the full test set means no test item had a near-duplicate at t
 
 ### Accuracy by whether the gold code is in the current schedule
 
-Gold codes are checked against the current USITC schedule (scripts/gold_validity.py). A retired gold code can still be the right answer for its ruling date: the schedule was renumbered after the ruling, so a miss here may be a label drift rather than a model error.
+Gold codes are checked against the current USITC schedule (scripts/gold_validity.py). A retired gold code can still be the right answer for its ruling date: the code may have been renumbered after the ruling, so a miss here may be label drift rather than a model error.
 
 | System | Gold code | n | Acc@10 | Acc@8 |
 |---|---|---|---|---|
